@@ -140,7 +140,9 @@ def what_can_i_ask() -> list:
 
 @mcp.tool(annotations=WRITE)
 def follow_team(team: str, follow: bool = True) -> list:
-    """Add (or remove with follow=false) a team to the family watchlist. Remembered across sessions.
+    """Add (or remove with follow=false) teams to the family watchlist. Remembered across sessions.
+    `team` takes one or several names in ONE call: "Arsenal, Aucas, Chelsea and PSG" -- pass every team the
+    user named. Teams with no match on this matchday are remembered too (the result says which play today).
     ONLY when the user explicitly asks to follow / support a team -- mentioning a team is not enough."""
     result = _run(core.follow_team, team, follow=follow)
     now = core.now_of(ds, store).strftime("%H:%M")

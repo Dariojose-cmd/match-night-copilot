@@ -327,3 +327,43 @@ def test_prediction_comes_with_the_members_standing(env):
     assert dad["rank"] == 2 and dad["leader"] == "Maria"
     leo = core.make_prediction(ds, st, "leo", "Monterrey", "over_2_5")["standing"]
     assert leo.get("first_settled_pick_still_to_come")
+
+
+def test_follow_several_teams_including_ones_not_playing_today(env):
+    ds, st = env
+    r = core.follow_team(ds, st, "Arsenal, aucas, Chelsea y psg")
+    assert r["teams"] == ["Arsenal", "Aucas", "Chelsea", "PSG"]
+    assert st.watchlist() == ["Arsenal", "Aucas", "Chelsea", "PSG"]
+    assert r["playing_today"] == ["Arsenal"] and r["not_playing_today"] == ["Aucas", "Chelsea", "PSG"]
+    assert "Arsenal plays today" in r["say"] and "I'll remember them" in r["say"]
+    # remembered teams with no match don't break the screens
+    from copilot import cards
+    view = core.watchlist_view(ds, st)
+    assert cards.watchlist_card(view, ds.teams, "07:30")[:4] == b"\x89PNG"
+    help_ = core.what_can_i_ask(ds, st)
+    assert "Arsenal, Aucas, Chelsea and PSG" in help_["say"]
+    assert any("Arsenal game" in e["say_this"] for e in help_["examples"])  # a followed team that plays today
+    assert cards.help_card(help_["examples"], tuple(st.watchlist()))[:4] == b"\x89PNG"
+    # unfollow by the remembered name
+    r = core.follow_team(ds, st, "PSG", follow=False)
+    assert r["changed"] and "PSG" not in st.watchlist()
+
+
+def test_follow_single_known_team_unchanged_wording(env):
+    ds, st = env
+    r = core.follow_team(ds, st, "emelec")
+    assert r["team"] == "Emelec" and r["say"] == "Done, the family follows Emelec."
+    assert core.follow_team(ds, st, "Emelec")["changed"] is False
+
+
+def test_reply_always_confirms_followed_teams():
+    from web.agent import with_follow_confirmation
+    r = {"changed": True, "teams": ["Arsenal", "Aucas"], "not_playing_today": ["Aucas"],
+         "say": "Done, the family follows Arsenal and Aucas. Arsenal plays today; Aucas has no match on this "
+                "matchday, but I'll remember it."}
+    out = with_follow_confirmation("You're all set!", r)
+    assert out.startswith("Done, the family follows Arsenal and Aucas.") and out.endswith("You're all set!")
+    assert with_follow_confirmation("Following Arsenal and Aucas now!", r) == "Following Arsenal and Aucas now!"
+    es = with_follow_confirmation("¡Todo listo!", r, "es")
+    assert es.startswith("Listo, la familia sigue a Arsenal y Aucas. Aucas no juega hoy, pero lo recordaré.")
+    assert with_follow_confirmation("ok", None) == "ok"

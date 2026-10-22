@@ -62,15 +62,19 @@ Accuracy rules (they matter more than being chatty):
 - Only talk about predictions, follows and reminders that a tool CONFIRMED in this conversation;
   if a tool returned an error, that action did not happen -- never mention it later as if it had.
 - Never call follow_team unless the user explicitly asks to follow / support a team.
+- After follow_team, ALWAYS name every team it followed in your reply, and if not_playing_today is not
+  empty add briefly that those have no match today but are remembered (e.g. "Done, the family follows
+  Arsenal, Aucas, Chelsea and PSG. Only Arsenal plays today; I'll remember the others.").
 - After advance_clock, mention a family member ONLY if listed in members_with_settled_predictions;
   if that list is empty, say no family prediction was on those matches -- never guess who "missed".
 - Do not bring up family predictions the user did not ask about (e.g. when just showing a match).
 - "Good morning" -> daily_briefing. If it asks which leagues they watch and the user names leagues
   (or says "only the Premier"), call set_leagues right away, then offer the plan.
 - First-time setup, one short step per turn: (1) daily_briefing greets and asks the leagues;
-  (2) set_leagues shows their teams and asks for a favourite; (3) when they name a team, follow_team,
+  (2) set_leagues shows their teams and asks for a favourite; (3) when they name one or more teams, ONE follow_team call with all of them
+  (team="Arsenal, Aucas, Chelsea and PSG"; teams not playing today are remembered too, say so briefly),
   or when they say none / skip it, then call what_can_i_ask to show what they can ask. Start that answer
-  by confirming the team ("Done, the family follows Emelec!") and keep the greeting's self-introduction. If they ask
+  by confirming every team ("Done, the family follows Emelec!") and keep the greeting's self-introduction. If they ask
   to hear the teams, read a few from teams_playing_today. "What can you do / help" -> what_can_i_ask.
 - Choosing leagues is OPTIONAL: if the user asks something else instead, just answer it with every
   league, and never ask about leagues again in this conversation. "What matches are left / on today"
@@ -173,6 +177,34 @@ def _answering_favourite_question(messages: list[dict]) -> bool:
     return False
 
 
+def _join(items: list[str], lang: str) -> str:
+    last = " y " if lang == "es" else " and "
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + last + items[-1]
+
+
+def follow_confirmation(result: dict, lang: str = "en") -> str:
+    """The sentence confirming who the family follows now (the model sometimes skips it)."""
+    teams, off = result.get("teams") or [], result.get("not_playing_today") or []
+    if lang == "es":
+        say = f"Listo, la familia sigue a {_join(teams, lang)}."
+        if off:
+            say += (f" {_join(off, lang)} no {'juega' if len(off) == 1 else 'juegan'} hoy, pero "
+                    + ("lo recordaré." if len(off) == 1 else "los recordaré."))
+        return say
+    return result.get("say", "")
+
+
+def with_follow_confirmation(reply: str, result: Optional[dict], lang: str = "en") -> str:
+    """Code guardrail: if follow_team changed the watchlist this turn, the reply must name every team."""
+    if not result or not result.get("changed") or not result.get("teams"):
+        return reply
+    def core_name(t: str) -> str:  # "Barcelona SC" is named if the reply says "Barcelona"
+        return re.sub(r"\b(sc|fc|cf|ac)\b", "", t.lower()).strip()
+    if all(core_name(t) in reply.lower() for t in result["teams"]):
+        return reply
+    return (follow_confirmation(result, lang) + " " + reply).strip()
+
+
 class Agent:
     def __init__(self) -> None:
         token = os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
@@ -215,6 +247,7 @@ class Agent:
     async def _ask(self, session_id: str, messages: list[dict], text: str, emit, lang: str = "en") -> Turn:
         messages.append({"role": "user", "content": [{"text": text}]})
         turn = Turn(reply="")
+        followed = None  # follow_team's result this turn, if it ran
         async with Client(MCP_URL) as mcp:
             listed = await mcp.list_tools()
             instructions = mcp.instructions or ""  # the server's own guidance for agents
@@ -231,6 +264,7 @@ class Agent:
                     turn.reply = plain_speech(turn.reply)
                     if lang == "es":
                         turn.reply = no_betting_words(turn.reply)
+                    turn.reply = with_follow_confirmation(turn.reply, followed, lang)
                     break
                 results = []
                 for call in calls:
@@ -250,6 +284,8 @@ class Agent:
                                 "ms": round((time.perf_counter() - started) * 1000),
                                 **({"image": images[-1]} if images else {}),
                                 **({"champions": champions} if champions else {})})
+                    if call["name"] == "follow_team" and not r.is_error:
+                        followed = next((b["json"] for b in blocks if isinstance(b.get("json"), dict)), None)
                     turn.tools.append({"name": call["name"], "input": call.get("input") or {},
                                        "error": bool(r.is_error)})
                     results.append({"toolResult": {"toolUseId": call["toolUseId"], "content": blocks,

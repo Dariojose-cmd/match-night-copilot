@@ -6,6 +6,7 @@ initials. Cards are 1280x720 PNGs returned as MCP image content.
 
 from __future__ import annotations
 
+import zlib
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
@@ -80,6 +81,24 @@ def _badge(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int, short: str, color: 
     ld.text((size / 2, size / 2), short, font=_font(int(r * 0.62) * k, True), fill=TEXT, anchor="mm")
     small = layer.resize((size // k, size // k), Image.LANCZOS)
     d._image.paste(small, (cx - size // k // 2, cy - size // k // 2), small)
+
+
+_GUEST_COLOURS = ("#2563eb", "#d97706", "#16a34a", "#e11d48", "#7c3aed", "#0891b2", "#db2777", "#65a30d")
+
+
+def _team(teams: dict, name: str, taken: set | None = None) -> dict:
+    """Badge info; a followed team that isn't in today's data gets initials and a stable colour
+    (different from the colours in `taken`, so two such teams on one card never look alike)."""
+    if name in teams:
+        return teams[name]
+    words = [w for w in name.replace("-", " ").split() if w[:1].isalnum()]
+    short = "".join(w[0] for w in words[:3]).upper() if len(words) > 1 else name[:3].upper()
+    if taken is None:
+        colour = _GUEST_COLOURS[zlib.crc32(name.lower().encode()) % len(_GUEST_COLOURS)]
+    else:  # in order of appearance: the palette is arranged so neighbours look nothing alike
+        colour = _GUEST_COLOURS[len(taken) % len(_GUEST_COLOURS)]
+        taken.add(colour)
+    return {"short": short, "color": colour}
 
 
 def _fit(d: ImageDraw.ImageDraw, text: str, font, width: int) -> str:
@@ -343,18 +362,23 @@ def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
            fill=MUTED, anchor="ls")
     if not entries:
         d.text((W / 2, 400), "Not following any team yet", font=_font(40, True), fill=MUTED, anchor="mm")
-    for i, e in enumerate(entries[:4]):
-        y = 150 + i * 138
-        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL, outline=EDGE, width=2)
-        t = teams[e["team"]]
-        _badge(d, 118, y + 61, 44, t["short"], t["color"])
-        f_t, txt = _shrink(d, e["team"], 38, True, 600, 22)
-        d.text((190, y + 44), txt, font=f_t, fill=TEXT, anchor="lm")
+    entries = sorted(entries, key=lambda e: "game" not in e)  # teams playing today first
+    n = min(len(entries), 5)
+    step = 138 if n <= 4 else 110
+    taken: set = set()
+    for i, e in enumerate(entries[:5]):
+        y = 150 + i * step
+        d.rounded_rectangle((48, y, W - 48, y + step - 16), radius=22, fill=PANEL, outline=EDGE, width=2)
+        t = _team(teams, e["team"], taken)
+        cy = y + (step - 16) // 2
+        _badge(d, 118, cy, 44 if step > 120 else 36, t["short"], t["color"])
+        f_t, txt = _shrink(d, e["team"], 38 if step > 120 else 32, True, 600, 22)
+        d.text((190, cy - 17), txt, font=f_t, fill=TEXT, anchor="lm")
         g = e.get("game")
-        sub = f"{g['match']} · {g['league']}" if g else "No match on this matchday"
-        d.text((190, y + 88), _fit(d, sub, _font(24), 760), font=_font(24), fill=MUTED, anchor="lm")
+        sub = f"{g['match']} · {g['league']}" if g else "No match on this matchday · remembered"
+        d.text((190, cy + 27), _fit(d, sub, _font(24), 760), font=_font(24), fill=MUTED, anchor="lm")
         if g:
-            _status_tag(d, W - 80, y + 61, g)
+            _status_tag(d, W - 80, cy, g)
     return _png(img)
 
 
@@ -505,10 +529,12 @@ def help_card(examples: list[dict], followed: tuple[str, ...] = ()) -> bytes:
     d.text((48, 70), "Things you can ask", font=_font(44, True), fill=TEXT, anchor="ls")
     sub = "Just say it — or tap a suggestion below the screen."
     if followed:
-        lead = "✓ Following " + " & ".join(followed) + "   "
-        d.text((48, 112), lead.replace("✓ ", ""), font=_font(26, True), fill=GOOD, anchor="ls")
-        d.text((48 + d.textlength(lead.replace("✓ ", ""), font=_font(26, True)), 112), sub, font=_font(26),
-               fill=MUTED, anchor="ls")
+        lead = "Following " + (", ".join(followed[:-1]) + " & " + followed[-1] if len(followed) > 1 else followed[0])
+        lead = _fit(d, lead, _font(26, True), W - 96)
+        d.text((48, 112), lead, font=_font(26, True), fill=GOOD, anchor="ls")
+        lw = d.textlength(lead + "   ", font=_font(26, True))
+        if lw + d.textlength(sub, font=_font(26)) <= W - 96:  # the hint only if it fits after the teams
+            d.text((48 + lw, 112), sub, font=_font(26), fill=MUTED, anchor="ls")
     else:
         d.text((48, 112), sub, font=_font(26), fill=MUTED, anchor="ls")
     cols, gap = 2, 24

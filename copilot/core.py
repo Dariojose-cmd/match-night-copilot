@@ -7,6 +7,8 @@ each result carries a short ``say`` sentence written for voice.
 
 from __future__ import annotations
 
+import re
+
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -139,7 +141,7 @@ def set_leagues(ds: Dataset, store: Store, leagues: list[str], mode: str = "only
     say = (f"Got it, from now on I'll show {shown}" + (" plus the teams you follow" if store.watchlist() and new else "")
            + f": {n} matches today.")
     if new and not store.watchlist():  # onboarding, step 2: a favourite team
-        say += " Does the family have a favourite team? The teams are on screen: just tell me one, or say none."
+        say += " Does the family have a favourite team? The teams are on screen: tell me one or more, or say none."
     return {"leagues": new, "matches_today": n, "teams_playing_today": teams, "say": say}
 
 
@@ -156,9 +158,11 @@ EXAMPLES = [
 def what_can_i_ask(ds: Dataset, store: Store) -> dict:
     """Onboarding, last step (and "what can you do?"): example requests."""
     followed = store.watchlist()
-    examples = [(k, v.replace("Emelec", followed[0]) if followed else v) for k, v in EXAMPLES]
+    playing = {t for m in ds.matches for t in (m.home, m.away)}
+    star = next((t for t in followed if t in playing), None)
+    examples = [(k, v.replace("Emelec", star) if star else v) for k, v in EXAMPLES]
     return {"examples": [{"what": k, "say_this": v} for k, v in examples],
-            "say": ("You're all set" + (f", and the family now follows {' and '.join(followed)}" if followed else "")
+            "say": ("You're all set" + (f", and the family now follows {_and(followed)}" if followed else "")
                     + "! You can ask me what to watch today, about any match, or start a family "
                     "prediction like 'Dad thinks Real Madrid wins'. A few more ideas are on screen.")}
 
@@ -291,14 +295,60 @@ def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
 
 # --- household memory ----------------------------------------------------------
 
+_TEAM_SPLIT = re.compile(r"\s*(?:,|&|\+|/|\band\b|\by\b)\s*", re.I)
+_SMALL_WORDS = {"de", "del", "la", "el", "los", "las", "of", "the", "y", "and"}
+
+
+def _and(items: list[str]) -> str:
+    """'A', 'A and B', 'A, B and C'."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _clean_team_name(raw: str) -> str:
+    """A team that isn't in today's data, as the family said it: tidy capitals ("psg" -> "PSG", "aucas" -> "Aucas")."""
+    words = re.sub(r"^(el|la|los|las|the)\s+", "", raw.strip(" .!?¡¿\"'"), flags=re.I).split()
+    out = []
+    for i, w in enumerate(words):
+        if w.islower():
+            w = w if (i and w in _SMALL_WORDS) else (w.upper() if len(w) <= 3 and w not in _SMALL_WORDS else w.capitalize())
+        out.append(w)
+    return " ".join(out)
+
+
 def follow_team(ds: Dataset, store: Store, team: str, follow: bool = True) -> dict:
-    t = ds.find_team(team)
-    if t is None:
-        raise CopilotError(f"I don't know a team called '{team}'.")
-    changed = store.watch(t, now_of(ds, store)) if follow else store.unwatch(t)
-    verb = "following" if follow else "no longer following"
-    return {"team": t, "changed": changed, "watchlist": store.watchlist(),
-            "say": f"Done, the family is {verb} {t}." if changed else f"Nothing to change for {t}."}
+    """One or several teams ("Arsenal, Aucas, Chelsea and PSG"). A team that doesn't play on this matchday
+    is still remembered: the family follows it, it just has no match today."""
+    names = [n for n in _TEAM_SPLIT.split(team) if n and n.strip(" .!?")]
+    if not names:
+        raise CopilotError("Say which team to follow.")
+    now = now_of(ds, store)
+    playing = {t for m in ds.matches for t in (m.home, m.away)}
+    done, unchanged = [], []
+    for raw in names:
+        t = ds.find_team(raw)
+        if not follow:  # unfollow: also teams remembered by name only
+            t = t or next((w for w in store.watchlist() if w.lower() == _clean_team_name(raw).lower()), None)
+            (done if t and store.unwatch(t) else unchanged).append(t or _clean_team_name(raw))
+            continue
+        t = t or _clean_team_name(raw)
+        if len(t) < 2 or len(t) > 40:
+            raise CopilotError(f"'{raw}' doesn't look like a team name.")
+        (done if store.watch(t, now) else unchanged).append(t)
+    teams = done + unchanged
+    today = [t for t in teams if t in playing]
+    off = [t for t in teams if t not in playing]
+    if not follow:
+        say = (f"Done, the family no longer follows {_and(done)}." if done
+               else f"The family wasn't following {_and(unchanged)}.")
+    else:
+        say = f"Done, the family follows {_and(teams)}." if done else f"The family already follows {_and(teams)}."
+        if off:
+            verb = "plays" if len(today) == 1 else "play"
+            say += ((f" {_and(today)} {verb} today; " if today else " ")
+                    + f"{_and(off)} {'has' if len(off) == 1 else 'have'} no match on this matchday, "
+                    + "but I'll remember " + ("it." if len(off) == 1 else "them."))
+    return {"team": teams[0], "teams": teams, "changed": bool(done), "playing_today": today,
+            "not_playing_today": off, "watchlist": store.watchlist(), "say": say}
 
 
 def resolve_pick(ds: Dataset, m: Match, pick: str) -> str:

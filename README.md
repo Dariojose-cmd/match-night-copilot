@@ -2,6 +2,8 @@
 
 **An Alexa+ football companion, powered by a self-hosted MCP server, that turns match night into a betting-free family game of probability.**
 
+▶ **Demo video (2:43):** https://youtu.be/E3WHn4YkFqQ
+
 A family that loves football faces the same problems every weekend:
 
 - Twenty-odd matches across seven leagues.

@@ -134,3 +134,37 @@ class TestMcpServer:
                 bad = await c.call_tool("predict", {"member": "Dad", "match": "Real Madrid", "pick": "Real Madrid"})
                 assert bad.is_error and "already started" in bad.content[0].text
         asyncio.run(run())
+
+
+class TestQaV2:
+    def test_advance_clock_names_only_members_with_saved_predictions(self, env):
+        ds, st = env
+        with pytest.raises(core.CopilotError):  # rejected: never saved, must never be mentioned
+            core.make_prediction(ds, st, "ana", "Liverpool vs Chelsea", "Liverpool")
+        core.make_prediction(ds, st, "dad", "Real Madrid", "Real Madrid")
+        out = core.advance_clock(ds, st, to="17:00")
+        assert out["members_with_settled_predictions"] == ["Dad"]
+        out = core.advance_clock(ds, st, to="19:00")
+        assert out["members_with_settled_predictions"] == []
+        if out["finished"]:
+            assert "No family prediction" in out["say"]
+
+    @pytest.mark.parametrize("text,allowed", [
+        ("We support Emelec, follow them", True), ("Follow Lazio", True), ("we're big Juventus fans", True),
+        ("Stop following Emelec", True),
+        ("Maria says Lazio beats Juventus and what time is Emelec?", False), ("Show me Emelec", False),
+    ])
+    def test_follow_team_needs_the_users_words(self, text, allowed):
+        from web.agent import FOLLOW_INTENT
+        assert bool(FOLLOW_INTENT.search(text)) is allowed
+
+    def test_new_cards_render(self, env):
+        from copilot import cards
+        ds, st = env
+        core.follow_team(ds, st, "Emelec")
+        saved = core.make_prediction(ds, st, "maria", "Juventus", "Lazio")
+        for png in (cards.matches_card(core.list_matches(ds, st)["matches"], ds.teams, "07:30"),
+                    cards.prediction_card(saved, core.family_predictions(ds, st), ds.teams),
+                    cards.watchlist_card(core.watchlist_view(ds, st), ds.teams, "07:30"),
+                    cards.watchlist_card([], ds.teams, "07:30")):
+            assert png[:8] == b"\x89PNG\r\n\x1a\n"

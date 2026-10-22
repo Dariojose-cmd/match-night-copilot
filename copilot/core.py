@@ -311,5 +311,29 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
                      + (f" and {len(finished) - 4} more" if len(finished) > 4 else "") + ".")
     if settled:
         parts.append(f"{len(settled)} family prediction(s) settled.")
+    elif finished:
+        parts.append("No family prediction was on these matches.")
+    # Only these members may be mentioned: a prediction the tool rejected earlier does not exist.
     return {"now": new.strftime("%H:%M"), "reminders": reminders, "finished": finished, "settled": settled,
+            "members_with_settled_predictions": sorted({s["member"] for s in settled}),
             "say": " ".join(parts)}
+
+
+def family_predictions(ds: Dataset, store: Store) -> list[dict]:
+    """Every saved prediction (only what the store holds -- rejected ones never got here)."""
+    out = []
+    for row in store.predictions():
+        m = ds.find_match(row["match_id"])
+        state = "pending" if row["outcome"] is None else ("right" if row["outcome"] else "wrong")
+        out.append({"member": row["member"], "match": m.label(), "pick": pick_text(m, row["pick"]), "state": state})
+    return out
+
+
+def watchlist_view(ds: Dataset, store: Store) -> list[dict]:
+    """Followed teams with their match of the day (for the screen)."""
+    now = now_of(ds, store)
+    out = []
+    for t in store.watchlist():
+        m = next((m for m in ds.matches if t in (m.home, m.away)), None)
+        out.append({"team": t, **({"game": _summary(m, now)} if m else {})})
+    return out

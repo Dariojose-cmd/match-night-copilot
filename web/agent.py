@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional
@@ -29,6 +30,10 @@ REGION = os.environ.get("AWS_REGION", "us-east-2")
 MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "us.anthropic.claude-haiku-4-5-20251001-v1:0")
 MAX_TOOL_ROUNDS = 6
 MAX_HISTORY_MESSAGES = 16
+# follow_team changes the household's memory: it only runs when the user's own words ask for it
+# (QA v2: the model followed Juventus, Lazio and Emelec from a sentence that only mentioned them).
+FOLLOW_INTENT = re.compile(r"\b(follow\w*|unfollow\w*|support\w*|fans?|cheer\w*|root(ing)? for|watchlist|"
+                           r"favou?rite team|our team|stop following)\b", re.IGNORECASE)
 
 VOICE_STYLE = """\
 You are the voice of an Alexa+ device in a family living room, powered by the Match Night Copilot tools.
@@ -39,6 +44,7 @@ If the user names a family member ("Dad thinks..."), record it with the predict 
 - a single team name identifies its match on the demo matchday -- never ask which match.
   Example: "Ana thinks Monterrey wins" -> predict(member="Ana", match="Monterrey", pick="Monterrey");
 - if no confidence is given, do not ask: leave it out (the tool uses the market's fair chance).
+- always call predict, even if the match may have started: the tool itself says when predictions are closed.
 Only ask a question back when the request is truly impossible to act on.
 Be a friendly game host for the family (never mention betting, stakes or money):
 - after showing a match that has NOT started, end with one short invitation such as
@@ -49,6 +55,9 @@ Accuracy rules (they matter more than being chatty):
 - Only talk about predictions, follows and reminders that a tool CONFIRMED in this conversation;
   if a tool returned an error, that action did not happen -- never mention it later as if it had.
 - Never call follow_team unless the user explicitly asks to follow / support a team.
+- After advance_clock, mention a family member ONLY if listed in members_with_settled_predictions;
+  if that list is empty, say no family prediction was on those matches -- never guess who "missed".
+- Do not bring up family predictions the user did not ask about (e.g. when just showing a match).
 - Do not invent a confidence: only say "X percent sure" if the user said it.
 - picks_above_market_expectation is a number of picks (e.g. +0.8 picks), never a percentage.
 - When a message asks several things, answer each of them (briefly).
@@ -145,6 +154,10 @@ class Agent:
                     break
                 results = []
                 for call in calls:
+                    if call["name"] == "follow_team" and not FOLLOW_INTENT.search(text):
+                        results.append({"toolResult": {"toolUseId": call["toolUseId"], "status": "error", "content": [
+                            {"text": "Not done: the user did not ask to follow a team. Do not mention following."}]}})
+                        continue
                     await emit({"type": "tool_start", "name": call["name"], "input": call.get("input") or {}})
                     started = time.perf_counter()
                     r = await mcp.call_tool(call["name"], call.get("input") or {})

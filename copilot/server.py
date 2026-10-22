@@ -60,10 +60,13 @@ def _run(fn, *args, **kwargs):
 
 
 @mcp.tool(annotations=READ)
-def get_matches(team: Optional[str] = None, league: Optional[str] = None) -> dict:
+def get_matches(team: Optional[str] = None, league: Optional[str] = None) -> list:
     """Today's matches with kick-off time and status (upcoming / live / finished + score).
-    Optionally filter by team name (e.g. "Madrid", "Emelec") or league (e.g. "Premier")."""
-    return _run(core.list_matches, team=team, league=league)
+    Optionally filter by team name (e.g. "Madrid", "Emelec") or league (e.g. "Premier").
+    Returns a compact list card for the screen."""
+    result = _run(core.list_matches, team=team, league=league)
+    title = f"{league.title()} matches" if league else ("Today's matches" if not team else "Matches")
+    return [result, Image(data=cards.matches_card(result["matches"], ds.teams, result["now"], title), format="png")]
 
 
 @mcp.tool(annotations=READ)
@@ -94,18 +97,23 @@ def plan_match_night(max_matches: int = 3) -> list:
 
 
 @mcp.tool(annotations=WRITE)
-def follow_team(team: str, follow: bool = True) -> dict:
-    """Add (or remove with follow=false) a team to the family watchlist. Remembered across sessions."""
-    return _run(core.follow_team, team, follow=follow)
+def follow_team(team: str, follow: bool = True) -> list:
+    """Add (or remove with follow=false) a team to the family watchlist. Remembered across sessions.
+    ONLY when the user explicitly asks to follow / support a team -- mentioning a team is not enough."""
+    result = _run(core.follow_team, team, follow=follow)
+    now = core.now_of(ds, store).strftime("%H:%M")
+    return [result, Image(data=cards.watchlist_card(core.watchlist_view(ds, store), ds.teams, now), format="png")]
 
 
 @mcp.tool(annotations=WRITE)
-def predict(member: str, match: str, pick: str, confidence: Optional[float] = None) -> dict:
+def predict(member: str, match: str, pick: str, confidence: Optional[float] = None) -> list:
     """Record a family member's prediction before kick-off ("Dad thinks Madrid wins, 80% sure").
     pick = the NAME of the team they think wins (e.g. "Lazio"), or "draw", "over_2_5", "under_2_5".
     confidence is the member's own probability 0.01-0.99 (defaults to the market's fair chance).
     It settles automatically after full time and feeds the family scoreboard."""
-    return _run(core.make_prediction, member, match, pick, confidence)
+    result = _run(core.make_prediction, member, match, pick, confidence)
+    family = core.family_predictions(ds, store)
+    return [result, Image(data=cards.prediction_card(result, family, ds.teams), format="png")]
 
 
 @mcp.tool(annotations=WRITE)

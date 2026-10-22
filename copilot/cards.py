@@ -190,3 +190,106 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league") 
         edge = b["picks_above_market_expectation"]
         d.text((1200, cy), f"{edge:+.1f}", font=_font(34, True), fill=GOOD if edge >= 0 else BAD, anchor="rm")
     return _png(img)
+
+
+def _status_tag(d: ImageDraw.ImageDraw, x: int, cy: int, item: dict) -> None:
+    """Right-aligned at x: score for finished, LIVE pill, or the kick-off time."""
+    if item["status"] == "finished":
+        d.text((x, cy), item.get("score", "").replace("-", " - "), font=_font(28, True), fill=TEXT, anchor="rm")
+    elif item["status"] == "live":
+        d.rounded_rectangle((x - 78, cy - 17, x, cy + 17), radius=17, fill=BAD)
+        d.text((x - 39, cy), "LIVE", font=_font(20, True), fill=TEXT, anchor="mm")
+    else:
+        d.text((x, cy), item["kickoff"], font=_font(28, True), fill=ACCENT, anchor="rm")
+
+
+def matches_card(items: list[dict], teams: dict, now: str, title: str = "Today's matches") -> bytes:
+    """A compact list: live first, then still to start, then full time. Two columns of 7."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
+    order = {"live": 0, "upcoming": 1, "finished": 2}
+    rows = sorted(items, key=lambda i: (order.get(i["status"], 3), i["kickoff"]))
+    if not rows:
+        d.text((W / 2, 400), "No matches found", font=_font(40, True), fill=MUTED, anchor="mm")
+    per_col, shown = 7, rows[:14]
+    two = len(shown) > per_col
+    col_w = (W - 96 - 24) // 2 if two else W - 96
+    for i, it in enumerate(shown):
+        col, row = divmod(i, per_col)
+        x0, y = 48 + col * (col_w + 24), 104 + row * 80
+        d.rounded_rectangle((x0, y, x0 + col_w, y + 68), radius=16, fill=PANEL)
+        home, away = it["match"].split(" vs ")
+        cy = y + 34
+        _badge(d, x0 + 34, cy, 20, teams[home]["short"], teams[home]["color"])
+        _badge(d, x0 + 80, cy, 20, teams[away]["short"], teams[away]["color"])
+        f_m, txt = _shrink(d, it["match"], 26, True, col_w - 230, 16)
+        d.text((x0 + 114, y + 25), txt, font=f_m, fill=TEXT, anchor="lm")
+        d.text((x0 + 114, y + 51), _fit(d, it["league"], _font(18), col_w - 230), font=_font(18), fill=MUTED,
+               anchor="lm")
+        _status_tag(d, x0 + col_w - 20, cy, it)
+    if len(rows) > len(shown):
+        d.text((W / 2, H - 22), f"+ {len(rows) - len(shown)} more", font=_font(22), fill=MUTED, anchor="mm")
+    return _png(img)
+
+
+def prediction_card(saved: dict, family: list[dict], teams: dict) -> bytes:
+    """The prediction just saved (big), and every saved family prediction on the right."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), "Prediction saved", font=_font(44, True), fill=TEXT, anchor="ls")
+    d.rounded_rectangle((48, 100, 760, H - 40), radius=24, fill=PANEL)
+    home, away = saved["match"].split(" vs ")
+    _badge(d, 200, 215, 70, teams[home]["short"], teams[home]["color"])
+    _badge(d, 608, 215, 70, teams[away]["short"], teams[away]["color"])
+    d.text((404, 215), "vs", font=_font(40, True), fill=MUTED, anchor="mm")
+    f_m, txt = _shrink(d, saved["match"], 30, True, 640, 18)
+    d.text((404, 318), txt, font=f_m, fill=MUTED, anchor="mm")
+    f_p, txt = _shrink(d, f"{saved['member']}: {saved['pick']}", 46, True, 640, 24)
+    d.text((404, 392), txt, font=f_p, fill=TEXT, anchor="mm")
+    p = saved["market_probability"]
+    d.text((88, 480), "Market's fair chance", font=_font(26), fill=MUTED, anchor="ls")
+    d.text((720, 480), f"{p * 100:.0f}%", font=_font(34, True), fill=TEXT, anchor="rs")
+    d.rounded_rectangle((88, 500, 720, 524), radius=12, fill=TRACK)
+    d.rounded_rectangle((88, 500, 88 + max(24, 632 * p), 524), radius=12, fill=ACCENT)
+    if saved.get("confidence_stated"):
+        d.text((88, 580), f"{saved['member']} says {saved['confidence'] * 100:.0f}% sure", font=_font(26),
+               fill=TEXT, anchor="ls")
+    d.text((88, 640), "Settles automatically after the final whistle", font=_font(22), fill=MUTED, anchor="ls")
+
+    d.rounded_rectangle((790, 100, W - 48, H - 40), radius=24, fill=PANEL)
+    d.text((818, 146), "Family predictions", font=_font(30, True), fill=TEXT, anchor="ls")
+    colors = {"pending": ACCENT, "right": GOOD, "wrong": BAD}
+    for i, f in enumerate(family[-7:]):
+        y = 196 + i * 66
+        d.ellipse((818, y - 12, 842, y + 12), fill=colors[f["state"]])
+        d.text((856, y - 4), _fit(d, f"{f['member']}: {f['pick']}", _font(24, True), 360), font=_font(24, True),
+               fill=TEXT, anchor="ls")
+        d.text((856, y + 24), _fit(d, f["match"], _font(20), 360), font=_font(20), fill=MUTED, anchor="ls")
+    return _png(img)
+
+
+def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
+    """Teams the household follows and their match of the day."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), "Teams you follow", font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
+    d.text((48, 112), "Remembered across sessions. Their matches always make the plan.", font=_font(26),
+           fill=MUTED, anchor="ls")
+    if not entries:
+        d.text((W / 2, 400), "Not following any team yet", font=_font(40, True), fill=MUTED, anchor="mm")
+    for i, e in enumerate(entries[:4]):
+        y = 150 + i * 138
+        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL)
+        t = teams[e["team"]]
+        _badge(d, 118, y + 61, 44, t["short"], t["color"])
+        f_t, txt = _shrink(d, e["team"], 38, True, 600, 22)
+        d.text((190, y + 44), txt, font=f_t, fill=TEXT, anchor="lm")
+        g = e.get("game")
+        sub = f"{g['match']} · {g['league']}" if g else "No match on this matchday"
+        d.text((190, y + 88), _fit(d, sub, _font(24), 760), font=_font(24), fill=MUTED, anchor="lm")
+        if g:
+            _status_tag(d, W - 80, y + 61, g)
+    return _png(img)

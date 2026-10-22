@@ -1,6 +1,6 @@
 # Match Night Copilot
 
-**An Alexa+ football companion that turns match night into a family game of probability, with no betting.**
+**An Alexa+ football companion, powered by a self-hosted MCP server, that turns match night into a betting-free family game of probability.**
 
 A family that loves football faces the same problems every weekend:
 
@@ -118,6 +118,8 @@ python -m web.app                # open http://localhost:8080 in Chrome or Edge
 ```
 
 Then press **Restart demo** and tap the suggestions in order, starting with *Good morning, Alexa!* Voice input needs Chrome or Edge on `localhost` or HTTPS. Typing always works.
+
+> **Note for judges:** to see predictions settle by themselves, make a prediction and then say or type *"Fast-forward to midnight"*: the matchday finishes, the picks settle and Alexa asks whether you want to see who won the family league.
 
 Other useful commands:
 

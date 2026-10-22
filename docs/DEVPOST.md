@@ -2,7 +2,7 @@
 
 > Copy each section into the matching Devpost field.
 
-**Tagline (one line):** An Alexa+ football companion that turns match night into a family game of probability, with no betting.
+**Tagline (one line):** An Alexa+ football companion, powered by a self-hosted MCP server, that turns match night into a betting-free family game of probability.
 
 **Primary track:** Alexa+ (self-hosted MCP server over Streamable HTTP, demonstrated through a simulated Alexa+ experience)
 **Mini-challenges:** AWS Builder · Open Source
@@ -11,47 +11,30 @@
 
 ## Inspiration
 
-On a Saturday in our house there are more than twenty matches across seven leagues. Everyone has an opinion, and nobody remembers who actually "called it". Voice assistants can read out a score, but they don't know which teams this family cares about. They don't keep track of Dad's bold prediction either. Sports apps that do talk about probabilities usually want you to bet.
+Voice assistants are passive about football. They read out a score, but they don't remember which teams a household cares about, and they forget Dad's bold prediction the moment he makes it. Sports apps that do talk about probabilities usually push people toward real-money betting.
 
-We wanted the opposite: an assistant for the living room that knows the household, plans the night, and turns everyone's opinions into a **friendly prediction league that teaches what a probability really means**. The winner is not whoever guesses most. It is whoever **beats the market's fair expectation**: calling an 18 % underdog counts for much more than backing a 79 % favourite.
+We wanted the opposite: a proactive Alexa+ companion for the living room that learns the household's leagues and teams, plans the night, and runs a **betting-free family prediction league** that teaches what a probability really means. The winner is not whoever guesses most, but whoever **beats the market's fair expectation**: calling an 18 % underdog counts for much more than backing a 79 % favourite.
 
 ## What it does
 
-Match Night Copilot is a football companion for an Echo Show-style device:
+Match Night Copilot is a football companion for screen devices like the Echo Show:
 
-- **Guided first-time setup.** "Good morning, Alexa!" makes it introduce itself in one sentence and ask which leagues the family watches. Next it shows that day's teams as badges and asks for a favourite. Last, it shows *Things you can ask*. All of it is **remembered across sessions**.
-- **A plan for this household.** "What should we watch today?" puts the followed teams first, then the most even and goal-rich games, in kick-off order. Lists, plans and results only show the family's leagues, the teams they follow (even several at once, and teams with no match today) and any match someone predicted on. "Show me all matches" shows the rest.
-- **Smart rankings.** "Which match has the most goals?", "the most even?", "the biggest favourite?", "any derby today?" each bring a top-5 card. It knows the famous derbies (*clásicos*), from the Clásico del Astillero to El Clásico, and mentions them whenever one is on.
-- **Honest match insight.** The headline is always the **market's fair chance**, with the bookmaker margin removed by Shin's method. A small Poisson model is only a second opinion. The card also shows expected goals and likely scores.
-- **A family prediction league.** "Dad thinks Real Madrid wins, 80 percent sure" saves the pick with the market's fair chance at that moment. The host adds one *true* line from the live standings ("Maria is defending her title"). Predictions close at kick-off and **settle themselves** after the final whistle.
-- **Learning by playing.** The league is audited with our open-source library. It compares right picks with what the market expected, rates each member's calibration (over-confident or well calibrated) and gives a Brier score.
-- **Reminders.** "Remind us at half-time of the Emelec game" leads to a big HALF-TIME card with the score when it fires.
-- **A demo time machine.** "Fast-forward to midnight" makes matches finish and predictions settle, then it asks *"Want to see who won the family league?"* The answer is final standings, a champion, confetti and a fanfare.
-- **Built for a screen.** There are 1280×720 cards for every answer. The voice complements the card in one or two sentences instead of reading it. Several cards in one turn become a carousel, and earcons give device-like feedback.
-- **English and Spanish.** An EN | ES switch makes the agent listen and answer in Latin American Spanish. The cards stay in English.
-- **Under the hood, live.** A side panel shows every MCP tool call the agent makes, with its arguments and duration, as it happens.
+- **Memory and agentic planning.** On first use it asks for the family's leagues and favourite teams, and remembers them across sessions. "What should we watch today?" builds a plan on its own: followed teams first, then the most even and goal-rich games. "Which match has the most goals?" or "Any derby today?" bring a top-5 ranking, and it knows the famous *clásicos*.
+- **Honest match insight.** The headline is always the **market's fair chance**, with the bookmaker margin removed by Shin's method. A small Poisson model is only a second opinion.
+- **A betting-free prediction league.** "Dad thinks Real Madrid wins, 80 percent sure" saves the pick with the market's fair chance at that moment. Predictions close at kick-off and **settle themselves** after the final whistle. The leaderboard ranks each member by how many more picks they got right than the market expected, and our open-source library rates their calibration (over-confident or well calibrated).
+- **It acts on its own.** Reminders fire at half-time with the score, and when the last match ends it asks *"Want to see who won the family league?"*, then crowns a champion with confetti. A demo time machine ("Fast-forward to midnight") replays a real matchday in seconds.
+- **Multimodal, in two languages.** Every answer comes with a 1280×720 card, and the voice adds one or two sentences instead of reading the card. It listens and answers in English or Latin American Spanish.
+- **Under the hood, live.** A side panel streams every MCP tool call the agent makes, with its arguments and duration.
 
 ## How we built it
 
-- **Self-hosted MCP server** with the official MCP Python SDK (`mcp` 2.3.0), served over **Streamable HTTP** and negotiating protocol **2026-07-28** (the track requires 2025-11-25 or later).
-  - It has **15 tools** with read-only and destructive annotations, server instructions for agents, and a ready-to-speak `say` sentence in every result.
-  - The household memory (leagues, followed teams, predictions, reminders, demo clock) lives in **SQLite**.
-  - The cards are drawn with **Pillow**. Teams appear as initial badges, so no club trademarks are used.
-- **The agent**: **Claude Haiku 4.5 on Amazon Bedrock** through the Converse API with tool use, authenticated with a Bedrock API key.
-  - For every utterance the backend connects to our MCP server as a real **MCP client**, reads its instructions and tools, and runs the tool loop.
-  - Tool images go to the screen, and tool events stream to the browser as NDJSON.
-- **The Alexa+ simulation**: a single web page.
-  - The Web Speech API handles microphone and voice, in English and Spanish.
-  - It shows a light bar, a card carousel, earcons synthesized with Web Audio (no audio files), confetti and the live tool panel.
-  - The Bedrock key stays on the server.
-- **Guardrails in code, not only in the prompt**:
-  - It only follows a team when the user's own words ask for it.
-  - Failed tool turns are rolled back.
-  - Markdown is stripped from spoken replies, and betting words are filtered out in English and Spanish.
-  - "Midnight" means the end of the matchday.
-- **Open source**: the probability core is [`fair-odds-audit`](https://github.com/Dariojose-cmd/fair-odds-audit) (MIT, CI on Python 3.9–3.13). It provides Shin de-vigging, price value (EV/CLV) and a calibration audit for any forecaster. The demo dataset's fair probabilities were computed with it, and the family league is audited with it at runtime.
-- **Demo data**: a real Saturday (18 Oct 2026), 23 matches in 7 leagues with their real kick-offs and final scores, so the time machine replays a real day.
-- **Quality**: 63 automated tests run through the real MCP protocol. On top of that, two QA rounds and hands-on testing from a phone; every reported issue was fixed.
+- **The MCP server (backend).** A self-hosted server built with the official MCP Python SDK (`mcp` 2.3.0), over **Streamable HTTP**, negotiating protocol **2026-07-28** (the track requires 2025-11-25 or later). It exposes **15 tools** with read-only and destructive annotations, server instructions for agents, and a ready-to-speak `say` sentence in every result. The household memory lives in **SQLite**; the cards are drawn with **Pillow**, with initial badges instead of club crests.
+- **The agent (AWS Builder).** **Claude Haiku 4.5 on Amazon Bedrock**, through the Converse API with tool use and a Bedrock API key. For every utterance the backend connects to our MCP server as a real **MCP client**, reads its instructions and tools, and runs the tool-use loop. Any MCP-capable assistant, Alexa+ included, could use the same server.
+- **The simulator (frontend).** A web page that plays the Echo Show: Web Speech API for voice in and out, a light bar, a card carousel, earcons synthesized with Web Audio, and the live "Under the hood" panel. The Bedrock key never reaches the browser.
+- **Guardrails in code, not only in the prompt.** It only follows a team when the user asked, the reply always confirms what was saved, failed tool turns are rolled back, and betting words are filtered out of what Alexa says.
+- **Open-source core.** The probability maths lives in [`fair-odds-audit`](https://github.com/Dariojose-cmd/fair-odds-audit), a standalone MIT library (CI on Python 3.9–3.13): Shin de-vigging, price value (EV/CLV) and a calibration audit for any forecaster.
+- **Demo data.** A real Saturday (18 Oct 2026): 23 matches in 7 leagues with their real kick-offs and final scores.
+- **Quality.** 63 automated tests, run through the real MCP protocol, check every tool before the model ever calls it.
 
 ## Challenges we ran into
 

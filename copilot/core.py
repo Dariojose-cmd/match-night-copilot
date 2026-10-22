@@ -335,9 +335,31 @@ def make_prediction(ds: Dataset, store: Store, member: str, match: str, pick: st
     return {"member": member, "match": m.label(), "pick": pick_text(m, pick), "confidence": round(conf, 2),
             "market_probability": round(market, 3),
             "confidence_stated": stated,
+            "standing": standing_of(ds, store, member, market),
             "say": (f"Saved: {member} says {pick_text(m, pick)}"
                     + (f", {_pct(conf)} sure" if stated else "")
                     + f". The market gives that {_pct(market)}. I'll settle it after the final whistle.")}
+
+
+def standing_of(ds: Dataset, store: Store, member: str, market: float) -> dict:
+    """Where this member stands in the family league right now, so the host can add one playful,
+    TRUE line after a prediction (defending the title, chasing the leader, a bold underdog call...)
+    without another tool call."""
+    board = family_scoreboard(ds, store)["scoreboard"]
+    kind = "underdog call" if market < 0.30 else ("safe pick" if market > 0.70 else "balanced pick")
+    played = [b for b in board if b["settled"]]
+    if not played:
+        others = sorted({b["member"] for b in board} - {member})
+        return {"pick_type": kind, "league_started": False, "other_members_with_predictions": others}
+    rank = next((i + 1 for i, b in enumerate(board) if b["member"] == member), None)
+    leader = board[0]
+    out = {"pick_type": kind, "league_started": True, "leader": leader["member"],
+           "leader_beat_market_by": leader["picks_above_market_expectation"], "members": len(board)}
+    if rank is not None and any(b["member"] == member and b["settled"] for b in board):
+        out.update({"rank": rank, "is_leader": rank == 1})
+    else:
+        out["first_settled_pick_still_to_come"] = True
+    return out
 
 
 def settle_predictions(ds: Dataset, store: Store) -> list[dict]:

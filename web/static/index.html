@@ -205,6 +205,7 @@ function renderSlide() {
   }
 }
 function showCard(src) {
+  earcon("card");
   if (!slides.length) clearScreen();
   slides.push(src); slide = slides.length - 1; renderSlide();
 }
@@ -227,7 +228,31 @@ function showIdle() {
   v.innerHTML = `<div class="time" id="clock">${$("pill").textContent}</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div>`;
   screen.appendChild(v);
 }
-function celebrate(names) {    // family league final: the champion gets confetti and a crown on screen
+// Earcons, synthesized with Web Audio (no audio files, nothing copyrighted): like a real Echo device.
+let actx = null;
+function tone(freq, start, dur, type = "sine", vol = 0.12, glideTo = null) {
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function earcon(kind) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    if (kind === "listen") { tone(520, 0, 0.16, "sine", 0.14, 1040); }                       // wake "bloop"
+    else if (kind === "card") { tone(1318, 0, 0.35, "triangle", 0.07); tone(1976, 0.05, 0.3, "sine", 0.03); }  // soft ding
+    else if (kind === "champion") { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.12, i === 3 ? 0.7 : 0.18, "triangle", 0.12)); }
+  } catch {}
+}
+// browsers only allow audio after a user gesture: unlock it on the first tap / key
+for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {}
+}, { once: true });
+function celebrate(names) {
+  earcon("champion");    // family league final: the champion gets confetti and a crown on screen
   screen.querySelectorAll("canvas.confetti, .champ").forEach(n => n.remove());
   const cv = document.createElement("canvas"); cv.className = "confetti"; screen.appendChild(cv);
   const b = document.createElement("div"); b.className = "champ";
@@ -344,7 +369,7 @@ function listen() {
   stopSpeaking();
   rec = new SR(); rec.lang = T("sr"); rec.interimResults = true; rec.maxAlternatives = 1;
   let finalText = "";
-  rec.onstart = () => { setState("listening"); $("you").textContent = ""; $("said").textContent = T("listening"); };
+  rec.onstart = () => { earcon("listen"); setState("listening"); $("you").textContent = ""; $("said").textContent = T("listening"); };
   rec.onresult = (e) => { let t = ""; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalText = t; } $("said").textContent = t; };
   rec.onerror = () => setState(null);
   rec.onend = () => { setState(null); if (finalText) send(finalText); else if (!busy) $("said").textContent = T("missed"); };

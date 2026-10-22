@@ -312,3 +312,18 @@ class TestOnboarding:
                  {"role": "user", "content": [{"text": "Emelec"}]}]
         assert _answering_favourite_question(asked)
         assert not _answering_favourite_question([{"role": "user", "content": [{"text": "Emelec"}]}])
+
+
+def test_prediction_comes_with_the_members_standing(env):
+    ds, st = env
+    first = core.make_prediction(ds, st, "maria", "Juventus", "Lazio")
+    assert first["standing"] == {"pick_type": "underdog call", "league_started": False,
+                                 "other_members_with_predictions": []}
+    core.make_prediction(ds, st, "dad", "Real Madrid", "Sevilla")          # 4-1: wrong
+    core.advance_clock(ds, st, to="17:00")
+    maria = core.make_prediction(ds, st, "maria", "Monterrey", "Monterrey")["standing"]
+    assert maria["league_started"] and maria["is_leader"] and maria["pick_type"] == "balanced pick"
+    dad = core.make_prediction(ds, st, "dad", "Monterrey", "draw")["standing"]
+    assert dad["rank"] == 2 and dad["leader"] == "Maria"
+    leo = core.make_prediction(ds, st, "leo", "Monterrey", "over_2_5")["standing"]
+    assert leo.get("first_settled_pick_still_to_come")

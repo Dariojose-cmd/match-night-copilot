@@ -8,25 +8,30 @@
   :root { --bg:#05080f; --bezel:#111; --screen:#0b1220; --panel:#18223a; --text:#f1f5f9; --muted:#94a3b8;
           --alexa:#00caff; --alexa2:#1e6bff; --good:#22c55e; --bad:#ef4444; }
   * { box-sizing:border-box; }
+  html, body { overflow-x:hidden; }
   body { margin:0; background:radial-gradient(1200px 600px at 50% -10%, #12203d, var(--bg)); color:var(--text);
          font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height:100vh; }
   header { text-align:center; padding:18px 16px 4px; }
   header h1 { margin:0; font-size:22px; letter-spacing:.3px; }
   header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
-  main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; max-width:1280px; margin:12px auto; padding:0 16px; }
-  @media (max-width: 980px) { main { grid-template-columns:1fr; } }
-  .device { background:var(--bezel); border-radius:28px; padding:18px 18px 26px; box-shadow:0 30px 80px #000a, inset 0 0 0 2px #222; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; max-width:1280px; margin:12px auto; padding:0 16px; align-items:start; }
+  @media (max-width: 980px) { main { grid-template-columns:minmax(0,1fr); } }
+  section { min-width:0; }
+  .device { background:var(--bezel); border-radius:28px; padding:14px 18px 22px; box-shadow:0 30px 80px #000a, inset 0 0 0 2px #222; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:0 4px 10px; font-size:14px; color:#cfe8ff; }
+  .topbar .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good); margin-right:6px; }
+  #status { color:var(--muted); white-space:nowrap; }
   .screen { position:relative; aspect-ratio:16/9; background:var(--screen); border-radius:14px; overflow:hidden; }
   .screen img.card { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:fade .35s ease; }
-  .idle { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
-  .idle .time { font-size:clamp(48px,9vw,96px); font-weight:700; letter-spacing:1px; }
+  .view { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:6%; text-align:center; animation:fade .35s ease; }
+  .idle .time { font-size:clamp(44px,9vw,96px); font-weight:700; letter-spacing:1px; }
   .idle .sub { color:var(--muted); font-size:clamp(14px,2vw,20px); }
-  .caption { margin-top:12px; padding:14px 20px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47;
-             font-size:clamp(17px,2.2vw,24px); line-height:1.35; min-height:84px; }
-  .pill { position:absolute; top:12px; right:14px; z-index:2; background:#000a; border:1px solid #ffffff22; border-radius:999px;
-          padding:4px 12px; font-size:14px; color:#cfe8ff; }
-  button.reset { background:transparent; color:var(--muted); border:1px solid #2a3756; border-radius:12px; padding:0 14px; height:48px; cursor:pointer; }
-  .caption .you { color:var(--muted); font-size:.85em; }
+  .answer { font-size:clamp(18px,3vw,34px); font-weight:600; line-height:1.3; }
+  .answer small { display:block; margin-top:14px; color:var(--muted); font-size:.5em; font-weight:400; }
+  .caption { margin-top:12px; padding:12px 18px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47; min-height:92px; }
+  .caption .you { color:var(--muted); font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:21px; }
+  .caption .said { font-size:clamp(17px,2.2vw,22px); line-height:1.35; max-height:6.8em; overflow:auto; min-height:1.35em; }
+  .retry { margin-top:8px; display:none; background:#3a1520; color:#fecaca; border:1px solid #7f1d1d; border-radius:10px; padding:6px 12px; cursor:pointer; }
   .lightbar { height:8px; margin:14px auto 0; width:60%; border-radius:8px; background:#1b2333; overflow:hidden; position:relative; }
   .lightbar::after { content:""; position:absolute; inset:0; opacity:0; background:linear-gradient(90deg, var(--alexa2), var(--alexa), var(--alexa2));
                      background-size:200% 100%; transition:opacity .2s; }
@@ -36,21 +41,27 @@
   @keyframes slide { from { background-position:0 0 } to { background-position:200% 0 } }
   @keyframes pulse { 50% { opacity:.35 } }
   @keyframes fade { from { opacity:0; transform:scale(.99) } }
-  .controls { display:flex; gap:10px; margin-top:16px; align-items:center; }
-  .mic { width:64px; height:64px; flex:none; border-radius:50%; border:0; cursor:pointer; color:#fff; font-size:28px;
+  .controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; align-items:center; }
+  .mic { width:60px; height:60px; flex:none; border-radius:50%; border:0; cursor:pointer; color:#fff; font-size:26px;
          background:radial-gradient(circle at 35% 30%, var(--alexa), var(--alexa2)); box-shadow:0 6px 24px #00caff55; }
   .mic:disabled { filter:grayscale(1); opacity:.5; cursor:not-allowed; }
   .listening .mic { box-shadow:0 0 0 8px #00caff33, 0 0 36px #00caffaa; }
-  form { flex:1; display:flex; gap:8px; }
+  form { flex:1 1 240px; display:flex; gap:8px; min-width:0; }
   input[type=text] { flex:1; min-width:0; background:var(--panel); border:1px solid #2a3756; color:var(--text); border-radius:12px; padding:14px; font-size:16px; }
-  button.send { background:var(--panel); color:var(--text); border:1px solid #2a3756; border-radius:12px; padding:0 18px; cursor:pointer; }
+  button.send, button.reset { background:var(--panel); color:var(--text); border:1px solid #2a3756; border-radius:12px; padding:0 16px; height:50px; cursor:pointer; }
+  button.reset { background:transparent; color:var(--muted); }
+  button.reset.confirm { border-color:var(--bad); color:#fecaca; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .chip { background:#13203a; border:1px solid #24365f; color:#cfe8ff; border-radius:999px; padding:8px 12px; cursor:pointer; font-size:14px; }
-  aside { background:#0d1528; border:1px solid #1d2a47; border-radius:18px; padding:16px; height:fit-content; }
+  .busy .chip, .busy button.send { opacity:.45; cursor:progress; }
+  aside { background:#0d1528; border:1px solid #1d2a47; border-radius:18px; padding:16px; position:sticky; top:12px;
+          max-height:calc(100vh - 24px); display:flex; flex-direction:column; min-width:0; }
+  @media (max-width: 980px) { aside { position:static; max-height:420px; } }
   aside h2 { margin:0 0 4px; font-size:16px; }
-  aside p.hint { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  aside p.hint { margin:0 0 6px; color:var(--muted); font-size:13px; }
+  #calls { overflow:auto; flex:1; min-height:0; }
   .call { background:var(--panel); border-radius:10px; padding:8px 10px; margin-bottom:8px; font:13px/1.35 ui-monospace, Menlo, Consolas, monospace;
-          animation:fade .25s; border:1px solid transparent; transition:border-color .4s, background .4s; }
+          animation:fade .25s; border:1px solid transparent; }
   .call b { color:var(--alexa); }
   .call .ms { float:right; color:var(--muted); }
   .call.run { border-color:#00caff66; }
@@ -59,10 +70,14 @@
   .call.err { border-color:#ef444488; }
   .call.err b { color:var(--bad); }
   @keyframes flash { 0% { background:#16a34a; } 100% { background:var(--panel); } }
-  .proto { font-size:12px; color:#7dd3fc; margin:-6px 0 12px; }
+  .proto { font-size:12px; color:#7dd3fc; margin:0 0 12px; }
   .call .args { color:var(--muted); word-break:break-word; }
   .turn-sep { color:#46557a; font-size:12px; margin:12px 0 6px; }
-  .note { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 26px; }
+  .note { color:var(--muted); font-size:12px; text-align:center; margin:18px 16px 26px; }
+  @media (max-width: 520px) {
+    main { padding:0 10px; } .device { padding:10px 10px 16px; border-radius:20px; }
+    button.reset { flex:1 1 100%; } .caption { padding:10px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -71,18 +86,22 @@
   <p>Alexa+ simulation · Claude on Amazon Bedrock · tools served by a self-hosted MCP server (Streamable HTTP)</p>
 </header>
 <main>
-  <section>
+  <section id="left">
     <div class="device" id="device">
+      <div class="topbar"><span><span class="dot"></span>Demo time <b id="pill">--:--</b> · Sat 18 Oct</span><span id="status">Ready</span></div>
       <div class="screen" id="screen">
-        <div class="idle" id="idle"><div class="time" id="clock">--:--</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div></div>
-        <div class="pill" id="pill">--:--</div>
+        <div class="view idle" id="idle"><div class="time" id="clock">--:--</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div></div>
       </div>
-      <div class="caption" id="caption"><div class="you" id="you"></div><div id="said">Say "What should we watch tonight?"</div></div>
+      <div class="caption" id="caption">
+        <div class="you" id="you"></div>
+        <div class="said" id="said">Say "What should we watch today?"</div>
+        <button class="retry" id="retry">Retry</button>
+      </div>
       <div class="lightbar"></div>
     </div>
     <div class="controls" id="controls">
       <button class="mic" id="mic" title="Talk (or press Space)">🎙</button>
-      <form id="form"><input type="text" id="text" placeholder="…or type to Alexa" autocomplete="off"><button class="send">Send</button></form>
+      <form id="form"><input type="text" id="text" placeholder="…or type to Alexa" autocomplete="off"><button class="send" id="sendbtn">Send</button></form>
       <button class="reset" id="reset" title="Clock back to the morning, family memory cleared">Restart demo</button>
     </div>
     <div class="chips" id="chips"></div>
@@ -90,17 +109,18 @@
   <aside>
     <h2>Under the hood</h2>
     <p class="hint">Every MCP tool call the agent makes, live, as it happens.</p>
-    <p class="proto">MCP · Streamable HTTP · protocol <span id="protover">2026-07-28</span> · self-hosted</p>
+    <p class="proto">MCP · Streamable HTTP · protocol <span id="protover">…</span> · self-hosted</p>
     <div id="calls"></div>
   </aside>
 </main>
 <p class="note">Demo data: a real Saturday of football (facts and margin-free probabilities). Not betting advice.</p>
 <script>
 const $ = (id) => document.getElementById(id);
-const device = $("device"), screen = $("screen");
-let session = null, busy = false, turnNo = 0;
+const screen = $("screen");
+let session = null, busy = false, turnNo = 0, lastText = "";
+const MAX_TURNS_SHOWN = 12;
 const SUGGESTIONS = [
-  "What should we watch tonight?",
+  "What should we watch today?",
   "We support Emelec, follow them",
   "Show me Leones del Norte against Emelec",
   "Dad thinks Real Madrid wins, 80 percent sure",
@@ -111,22 +131,30 @@ const SUGGESTIONS = [
 ];
 for (const s of SUGGESTIONS) { const c = document.createElement("button"); c.className = "chip"; c.textContent = s; c.onclick = () => send(s); $("chips").appendChild(c); }
 
-function setState(s) { document.body.classList.remove("listening","thinking","speaking"); if (s) document.body.classList.add(s); }
+const STATUS = { listening:"Listening…", thinking:"Thinking…", speaking:"Speaking… (click anything to interrupt)" };
+function setState(s) {
+  document.body.classList.remove("listening","thinking","speaking"); if (s) document.body.classList.add(s);
+  $("status").textContent = STATUS[s] || "Ready";
+}
+function setBusy(b) { busy = b; document.body.classList.toggle("busy", b); }
+function clearScreen() { screen.querySelectorAll("img.card, .view").forEach(n => n.remove()); }
 function showCard(src) {
-  screen.querySelectorAll("img.card").forEach(i => i.remove());
-  const img = document.createElement("img"); img.className = "card"; img.src = src; img.alt = "Match card";
-  screen.insertBefore(img, $("pill")); $("idle").style.display = "none";
+  clearScreen();
+  const img = document.createElement("img"); img.className = "card"; img.src = src; img.alt = "Match card"; screen.appendChild(img);
 }
-function logCalls(tools) {
-  const box = $("calls"); const sep = document.createElement("div"); sep.className = "turn-sep"; sep.textContent = `turn ${++turnNo}`;
-  box.prepend(sep);
-  for (const t of [...tools].reverse()) {
-    const d = document.createElement("div"); d.className = "call" + (t.error ? " err" : "");
-    d.innerHTML = `<b>${t.name}</b> <span class="args">${escapeHtml(JSON.stringify(t.input))}</span>`;
-    sep.after(d);
-  }
+function showAnswer(text) {   // no card this turn: the screen shows the answer itself, like an Echo Show
+  clearScreen();
+  const v = document.createElement("div"); v.className = "view answer";
+  v.textContent = text; const sm = document.createElement("small"); sm.textContent = `Demo time ${$("pill").textContent}`;
+  v.appendChild(sm); screen.appendChild(v);
 }
-function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function showIdle() {
+  clearScreen();
+  const v = document.createElement("div"); v.className = "view idle"; v.id = "idle";
+  v.innerHTML = `<div class="time" id="clock">${$("pill").textContent}</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div>`;
+  screen.appendChild(v);
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function speak(text) {
   return new Promise(res => {
     if (!("speechSynthesis" in window) || !text) return res();
@@ -136,17 +164,35 @@ function speak(text) {
     u.onend = res; u.onerror = res; setState("speaking"); speechSynthesis.speak(u);
   });
 }
-async function refreshClock() { try { const r = await fetch("/api/clock"); const j = await r.json(); if (j.now) { $("clock").textContent = j.now; $("pill").textContent = "Demo time " + j.now; } } catch {} }
+function stopSpeaking() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+async function refreshClock() {
+  try { const r = await fetch("/api/clock", { cache:"no-store" }); const j = await r.json();
+        if (j.now) { $("pill").textContent = j.now; const c = $("clock"); if (c) c.textContent = j.now; } } catch {}
+}
+
+// Restart: two-step confirm inside the page (no browser dialog)
+let resetArmed = null;
 $("reset").onclick = async () => {
-  if (busy || !confirm("Restart the demo? The clock goes back to the morning and the family memory is cleared.")) return;
-  await fetch("/api/reset", { method:"POST" }); session = null; turnNo = 0; $("calls").innerHTML = "";
-  screen.querySelectorAll("img.card").forEach(i => i.remove()); $("idle").style.display = "";
-  $("you").textContent = ""; $("said").textContent = 'Demo restarted. Say "What should we watch tonight?"'; refreshClock();
+  if (busy) return;
+  if (!resetArmed) {
+    $("reset").classList.add("confirm"); $("reset").textContent = "Click again to restart";
+    resetArmed = setTimeout(() => { $("reset").classList.remove("confirm"); $("reset").textContent = "Restart demo"; resetArmed = null; }, 3500);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; $("reset").classList.remove("confirm"); $("reset").textContent = "Restart demo";
+  stopSpeaking(); setBusy(true);
+  try { await fetch("/api/reset", { method:"POST" }); } finally { setBusy(false); }
+  session = null; turnNo = 0; $("calls").innerHTML = ""; $("retry").style.display = "none";
+  $("you").textContent = ""; $("said").textContent = 'Demo restarted. Say "What should we watch today?"';
+  await refreshClock(); showIdle();
 };
 
 function startTurn() {
   const box = $("calls"); const sep = document.createElement("div"); sep.className = "turn-sep";
-  sep.textContent = `turn ${++turnNo}`; box.prepend(sep); return sep;
+  sep.textContent = `turn ${++turnNo}`; box.prepend(sep);
+  const seps = box.querySelectorAll(".turn-sep");               // keep the panel short
+  if (seps.length > MAX_TURNS_SHOWN) { let n = seps[MAX_TURNS_SHOWN]; while (n) { const next = n.nextSibling; n.remove(); n = next; } }
+  box.scrollTop = 0; return sep;
 }
 function addCall(sep, ev) {
   const d = document.createElement("div"); d.className = "call run";
@@ -155,10 +201,13 @@ function addCall(sep, ev) {
   last.after(d); return d;
 }
 async function send(text) {
-  text = text.trim().replace(/^(hey\s+)?alexa[,\s]*/i, "");
-  if (!text || busy) return;
-  busy = true; $("you").textContent = `“${text}”`; $("said").textContent = "…"; setState("thinking");
-  const sep = startTurn(); const running = [];
+  text = (text || "").trim().replace(/^(hey\s+)?alexa[,\s]*/i, "");
+  if (!text) return;
+  if (busy) { $("status").textContent = "One moment… still answering"; return; }
+  stopSpeaking();                                  // a new request interrupts the voice
+  setBusy(true); lastText = text; $("retry").style.display = "none";
+  $("you").textContent = `“${text}”`; $("said").textContent = "…"; setState("thinking");
+  const sep = startTurn(); const running = []; let shownImage = false, reply = "", failed = false;
   try {
     const r = await fetch("/api/chat/stream", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session, text }) });
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", done = null;
@@ -172,18 +221,22 @@ async function send(text) {
         else if (ev.type === "tool_end") {
           const d = running.shift();
           if (d) { d.className = "call " + (ev.error ? "err" : "ok"); d.querySelector(".ms").textContent = `${ev.ms} ms`; }
-          if (ev.image) showCard(ev.image);
+          if (ev.image) { showCard(ev.image); shownImage = true; }
+          if (ev.name === "advance_clock" || ev.name === "reset_demo") refreshClock();   // clock in sync right away
         } else if (ev.type === "done") done = ev;
       }
     }
     if (!done) throw new Error("stream ended early");
-    session = done.session;
-    $("said").textContent = done.reply || (done.error ? "Error: " + done.error : "");
-    if (done.error) console.warn(done.error);
-    await speak(done.reply);
-  } catch (e) { $("said").textContent = "I can't reach the Copilot backend."; console.warn(e); }
-  finally { busy = false; setState(null); refreshClock(); }
+    session = done.session; reply = done.reply || "";
+    if (done.error) { failed = true; console.warn(done.error); }
+    $("said").textContent = reply;
+    if (!shownImage && reply && !failed) showAnswer(reply);
+  } catch (e) { failed = true; reply = ""; $("said").textContent = "I can't reach the Copilot backend right now."; console.warn(e); }
+  finally { setBusy(false); setState(null); refreshClock(); }
+  if (failed) { $("retry").style.display = "inline-block"; return; }
+  await speak(reply); setState(null);
 }
+$("retry").onclick = () => send(lastText);
 $("form").onsubmit = (e) => { e.preventDefault(); const t = $("text").value; $("text").value = ""; send(t); };
 
 // Voice in (Web Speech API: Chrome/Edge, on localhost or https)
@@ -192,19 +245,22 @@ if (!SR) { $("mic").disabled = true; $("mic").title = "Voice input needs Chrome 
 let rec = null;
 function listen() {
   if (!SR || busy) return;
-  speechSynthesis.cancel();
+  stopSpeaking();
   rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
   let finalText = "";
   rec.onstart = () => { setState("listening"); $("you").textContent = ""; $("said").textContent = "Listening…"; };
   rec.onresult = (e) => { let t = ""; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalText = t; } $("said").textContent = t; };
   rec.onerror = () => setState(null);
-  rec.onend = () => { setState(null); if (finalText) send(finalText); else $("said").textContent = "I didn't catch that."; };
+  rec.onend = () => { setState(null); if (finalText) send(finalText); else if (!busy) $("said").textContent = "I didn't catch that."; };
   rec.start();
 }
 $("mic").onclick = listen;
-document.addEventListener("keydown", (e) => { if (e.code === "Space" && document.activeElement !== $("text")) { e.preventDefault(); listen(); } });
-refreshClock();
-fetch("/api/info").then(r => r.json()).then(j => { if (j.protocol) $("protover").textContent = `${j.protocol} · ${j.tools} tools`; }).catch(() => {});
+// Space = talk, only when not typing or focused on a button
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && document.activeElement === document.body) { e.preventDefault(); listen(); }
+});
+refreshClock().then(() => { const c = $("clock"); if (c) c.textContent = $("pill").textContent; });
+fetch("/api/info", { cache:"no-store" }).then(r => r.json()).then(j => { if (j.protocol) $("protover").textContent = `${j.protocol} · ${j.tools} tools`; }).catch(() => {});
 </script>
 </body>
 </html>

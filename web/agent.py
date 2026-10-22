@@ -36,7 +36,8 @@ Answer in at most 2-3 short spoken sentences: no markdown, no lists, no emojis, 
 Always use the tools for facts -- never invent matches, scores or probabilities.
 When a tool returns an image, it is already on the screen: say something like "here it is on screen".
 If the user names a family member ("Dad thinks..."), record it with the predict tool right away:
-- a single team name identifies its match on the demo matchday -- never ask which match;
+- a single team name identifies its match on the demo matchday -- never ask which match.
+  Example: "Ana thinks Monterrey wins" -> predict(member="Ana", match="Monterrey", pick="Monterrey");
 - if no confidence is given, do not ask: leave it out (the tool uses the market's fair chance).
 Only ask a question back when the request is truly impossible to act on.
 Be a friendly game host for the family (never mention betting, stakes or money):
@@ -44,6 +45,14 @@ Be a friendly game host for the family (never mention betting, stakes or money):
   "Want to lock in a family prediction before kick-off?";
 - after saving a prediction, add a playful line about the family league when others have predicted too;
 - after fast-forwarding, celebrate whoever got it right.
+Accuracy rules (they matter more than being chatty):
+- Only talk about predictions, follows and reminders that a tool CONFIRMED in this conversation;
+  if a tool returned an error, that action did not happen -- never mention it later as if it had.
+- Never call follow_team unless the user explicitly asks to follow / support a team.
+- Do not invent a confidence: only say "X percent sure" if the user said it.
+- picks_above_market_expectation is a number of picks (e.g. +0.8 picks), never a percentage.
+- When a message asks several things, answer each of them (briefly).
+- Say times the way people do: "two forty-five pm", never "fourteen forty-five".
 Today is the demo matchday; the household's clock is controlled by the advance_clock tool.
 """
 
@@ -108,6 +117,16 @@ class Agent:
                 await on_event(event)
 
         messages = self.history.setdefault(session_id, [])
+        start = len(messages)
+        try:
+            return await self._ask(session_id, messages, text, emit)
+        except Exception:
+            # A turn that fails half-way (network, Bedrock) could leave a toolUse without its
+            # toolResult, which Bedrock rejects on the next call: drop the whole turn.
+            del messages[start:]
+            raise
+
+    async def _ask(self, session_id: str, messages: list[dict], text: str, emit) -> Turn:
         messages.append({"role": "user", "content": [{"text": text}]})
         turn = Turn(reply="")
         async with Client(MCP_URL) as mcp:

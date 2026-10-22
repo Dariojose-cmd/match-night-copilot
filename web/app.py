@@ -37,7 +37,8 @@ def _agent() -> Agent:
 
 
 async def index(request: Request) -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+    # no-store: a tab left open must never keep an old version of the demo (QA report, 21/10)
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
 
 async def chat(request: Request) -> JSONResponse:

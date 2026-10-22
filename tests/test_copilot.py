@@ -94,7 +94,10 @@ class TestPlanAndReminders:
         ds, st = env
         core.follow_team(ds, st, "Emelec")
         plan = core.plan_match_night(ds, st)["plan"]
-        assert plan[0]["match"] == "Leones del Norte vs Emelec" and "you follow Emelec" in plan[0]["why"]
+        # the followed team's match always makes the plan; the plan is shown in kick-off order
+        emelec = [p for p in plan if p["match"] == "Leones del Norte vs Emelec"]
+        assert emelec and "you follow Emelec" in emelec[0]["why"]
+        assert [p["kickoff"] for p in plan] == sorted(p["kickoff"] for p in plan)
 
     def test_halftime_reminder_reports_the_halftime_score(self, env):
         ds, st = env

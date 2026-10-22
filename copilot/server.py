@@ -128,10 +128,11 @@ def advance_clock(minutes: Optional[int] = None, to: Optional[str] = None) -> li
     """DEMO time machine: move the clock forward by `minutes` or to `to` ("17:00") and report
     reminders that fired, matches that finished and predictions that settled (with a results card)."""
     result = _run(core.advance_clock, minutes=minutes, to=to)
-    if not result["finished"] and not result["settled"]:
+    if not result["finished"] and not result["settled"] and not result["reminders"]:
         return [result]
-    return [result, Image(data=cards.results_card(result["finished"], result["settled"], ds.teams, result["now"]),
-                          format="png")]
+    card = cards.results_card(result["finished"], result["settled"], ds.teams, result["now"],
+                              tuple(result["reminders"]))
+    return [result, Image(data=card, format="png")]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False))

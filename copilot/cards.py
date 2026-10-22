@@ -46,6 +46,15 @@ def _fit(d: ImageDraw.ImageDraw, text: str, font, width: int) -> str:
     return text + "…"
 
 
+def _shrink(d: ImageDraw.ImageDraw, text: str, size: int, bold: bool, width: int, min_size: int = 18):
+    """Largest font (down to min_size) that fits `width`; only then truncate with an ellipsis."""
+    for s in range(size, min_size - 1, -2):
+        if d.textlength(text, font=_font(s, bold)) <= width:
+            return _font(s, bold), text
+    f = _font(min_size, bold)
+    return f, _fit(d, text, f, width)
+
+
 def _png(img: Image.Image) -> bytes:
     buf = BytesIO()
     img.save(buf, "PNG", optimize=True)
@@ -65,7 +74,8 @@ def match_card(insight: dict, teams: dict, household_note: str = "") -> bytes:
 
     for cx, name in ((280, home), (W - 280, away)):
         _badge(d, cx, 170, 82, teams[name]["short"], teams[name]["color"])
-        d.text((cx, 292), _fit(d, name, _font(38, True), 440), font=_font(38, True), fill=TEXT, anchor="mm")
+        f_name, shown = _shrink(d, name, 38, True, 440, 24)
+        d.text((cx, 292), shown, font=f_name, fill=TEXT, anchor="mm")
     centre = insight.get("score", "vs").replace("-", " - ")
     d.text((W / 2, 170), centre, font=_font(84 if "score" in insight else 56, True), fill=TEXT, anchor="mm")
 
@@ -101,7 +111,7 @@ def plan_card(plan: list[dict], teams: dict, now: str) -> bytes:
     """Tonight's watch plan: one row per match with time, teams and why."""
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((48, 70), "Tonight's match plan", font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((48, 70), "Today's match plan", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     d.text((48, 112), "Picked for your household: teams you follow first, then the best games left.",
            font=_font(26), fill=MUTED, anchor="ls")
@@ -113,14 +123,16 @@ def plan_card(plan: list[dict], teams: dict, now: str) -> bytes:
         home, away = p["match"].split(" vs ")
         _badge(d, 104, y + 61, 30, teams[home]["short"], teams[home]["color"])
         _badge(d, 174, y + 61, 30, teams[away]["short"], teams[away]["color"])
-        d.text((230, y + 48), _fit(d, p["match"], _font(34, True), 760), font=_font(34, True), fill=TEXT, anchor="lm")
+        f_m, shown = _shrink(d, p["match"], 34, True, 760, 22)
+        d.text((230, y + 48), shown, font=f_m, fill=TEXT, anchor="lm")
         d.text((230, y + 90), _fit(d, f"{p['league']} · {p['why']}", _font(26), 760), font=_font(26), fill=ACCENT,
                anchor="lm")
         d.text((W - 80, y + 61), p["kickoff"], font=_font(48, True), fill=TEXT, anchor="rm")
     return _png(img)
 
 
-def results_card(finished: list[dict], settled: list[dict], teams: dict, now: str) -> bytes:
+def results_card(finished: list[dict], settled: list[dict], teams: dict, now: str,
+                 reminders: tuple[str, ...] = ()) -> bytes:
     """What happened while the clock moved: final scores and family predictions settled."""
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
@@ -132,20 +144,27 @@ def results_card(finished: list[dict], settled: list[dict], teams: dict, now: st
         d.rounded_rectangle((48, y, 820, y + 62), radius=16, fill=PANEL)
         home, away = f["match"].split(" vs ")
         _badge(d, 84, y + 31, 22, teams[home]["short"], teams[home]["color"])
-        d.text((118, y + 31), _fit(d, home, _font(26, True), 270), font=_font(26, True), fill=TEXT, anchor="lm")
+        f_h, shown = _shrink(d, home, 26, True, 270, 18)
+        d.text((118, y + 31), shown, font=f_h, fill=TEXT, anchor="lm")
         d.text((470, y + 31), f.get("score", "–").replace("-", " - "), font=_font(32, True), fill=TEXT, anchor="mm")
-        d.text((782, y + 31), _fit(d, away, _font(26, True), 230), font=_font(26, True), fill=TEXT, anchor="rm")
+        f_a, shown = _shrink(d, away, 26, True, 250, 18)
+        d.text((782, y + 31), shown, font=f_a, fill=TEXT, anchor="rm")
     if len(finished) > len(rows):
         d.text((434, H - 40), f"+ {len(finished) - len(rows)} more finished", font=_font(24), fill=MUTED, anchor="mm")
     d.rounded_rectangle((850, 100, W - 48, H - 40), radius=22, fill=PANEL)
     d.text((878, 144), "Family picks", font=_font(30, True), fill=TEXT, anchor="ls")
     if not settled:
         d.text((878, 196), "None settled now", font=_font(24), fill=MUTED, anchor="ls")
-    for i, s in enumerate(settled[:7]):
+    for i, s in enumerate(settled[:5]):
         y = 196 + i * 66
         d.ellipse((878, y - 14, 906, y + 14), fill=GOOD if s["correct"] else BAD)
         d.text((920, y - 4), s["member"], font=_font(26, True), fill=TEXT, anchor="ls")
         d.text((920, y + 24), _fit(d, s["pick"], _font(22), 290), font=_font(22), fill=MUTED, anchor="ls")
+    if reminders:  # what the household asked to be told, e.g. the half-time score
+        y0 = H - 40 - 32 * min(len(reminders), 3) - 52
+        d.text((878, y0), "Reminders", font=_font(26, True), fill=ACCENT, anchor="ls")
+        for i, r in enumerate(reminders[:3]):
+            d.text((878, y0 + 36 + i * 32), _fit(d, r, _font(20), 330), font=_font(20), fill=TEXT, anchor="ls")
     return _png(img)
 
 

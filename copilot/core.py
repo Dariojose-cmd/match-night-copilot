@@ -31,6 +31,12 @@ def _pct(p: float) -> str:
     return f"{p * 100:.0f}%"
 
 
+def spoken_time(dt: datetime) -> str:
+    """'2:47 pm' -- how a person says it (voice output), not '14:47'."""
+    h = dt.hour % 12 or 12
+    return f"{h}:{dt.minute:02d} {'am' if dt.hour < 12 else 'pm'}" if dt.minute else f"{h} {'am' if dt.hour < 12 else 'pm'}"
+
+
 def now_of(ds: Dataset, store: Store) -> datetime:
     return store.get_now() or ds.default_now()
 
@@ -69,6 +75,10 @@ def _summary(m: Match, now: datetime) -> dict:
 
 # --- reading -----------------------------------------------------------------
 
+def _kickoff(ds: Dataset, item: dict) -> datetime:
+    return ds.find_match(item["id"]).kickoff
+
+
 def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: Optional[str] = None) -> dict:
     now = now_of(ds, store)
     ms = ds.matches
@@ -82,7 +92,7 @@ def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: 
     items = [_summary(m, now) for m in ms]
     upcoming = [i for i in items if i["status"] == "upcoming"]
     say = (f"There are {len(items)} matches" + (f", {len(upcoming)} still to start" if upcoming else "")
-           + (f". Next up: {upcoming[0]['match']} at {upcoming[0]['kickoff']}." if upcoming else "."))
+           + (f". Next up: {upcoming[0]['match']} at {spoken_time(_kickoff(ds, upcoming[0]))}." if upcoming else "."))
     return {"now": now.strftime("%H:%M"), "matches": items, "say": say}
 
 
@@ -142,10 +152,12 @@ def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
             + (["evenly matched"] if balance > 0.85 else []) + (["goals expected"] if goals > 0.58 else [])
         scored.append((score, m, reasons or ["a solid game"]))
     scored.sort(key=lambda s: -s[0])
-    picks = [{**_summary(m, now), "why": ", ".join(r)} for _, m, r in scored[:max_matches]]
+    chosen = sorted(scored[:max_matches], key=lambda s: s[1].kickoff)  # best ones, shown in kick-off order
+    picks = [{**_summary(m, now), "why": ", ".join(r)} for _, m, r in chosen]
     if not picks:
         return {"plan": [], "say": "Nothing left to start on this matchday."}
-    say = "Tonight I'd watch: " + "; ".join(f"{p['match']} at {p['kickoff']} ({p['why']})" for p in picks) + "."
+    say = "Today's plan: " + "; then ".join(
+        f"{p['match']} at {spoken_time(m.kickoff)} ({p['why']})" for p, (_, m, _r) in zip(picks, chosen)) + "."
     return {"plan": picks, "say": say}
 
 
@@ -186,15 +198,18 @@ def make_prediction(ds: Dataset, store: Store, member: str, match: str, pick: st
     if m.status(now) != "upcoming":
         raise CopilotError(f"{m.label()} has already started -- predictions close at kick-off.")
     market = market_probability(m, pick)
-    conf = market if confidence is None else confidence
+    stated = confidence is not None
+    conf = confidence if stated else market  # unstated: the audit uses the market's chance
     if not 0.01 <= conf <= 0.99:
         raise CopilotError("confidence must be between 1% and 99%")
     member = member.strip().title()
     store.add_prediction(member, m.id, pick, conf, market, now)
     return {"member": member, "match": m.label(), "pick": pick_text(m, pick), "confidence": round(conf, 2),
             "market_probability": round(market, 3),
-            "say": f"Saved: {member} says {pick_text(m, pick)} with {_pct(conf)} confidence. "
-                   f"The market gives it {_pct(market)}. I'll settle it after the final whistle."}
+            "confidence_stated": stated,
+            "say": (f"Saved: {member} says {pick_text(m, pick)}"
+                    + (f", {_pct(conf)} sure" if stated else "")
+                    + f". The market gives that {_pct(market)}. I'll settle it after the final whistle.")}
 
 
 def settle_predictions(ds: Dataset, store: Store) -> list[dict]:
@@ -239,7 +254,8 @@ def family_scoreboard(ds: Dataset, store: Store, member: Optional[str] = None) -
     else:
         top = board[0]
         say = (f"{top['member']} leads: {top['correct']} right out of {top['settled']}, "
-               f"that is {top['picks_above_market_expectation']:+.1f} correct picks compared with what the market expected.")
+               f"{top['picks_above_market_expectation']:+.1f} correct picks more than the market expected "
+               f"(a count of picks, not a percentage).")
         if newly:
             say = f"{len(newly)} prediction(s) just settled. " + say
     return {"just_settled": newly, "scoreboard": board, "say": say}
@@ -256,7 +272,7 @@ def set_reminder(ds: Dataset, store: Store, match: str, kind: str = "kickoff", m
             "halftime": f"Half-time in {m.label()}", "result": f"Full time in {m.label()}"}[kind]
     store.add_reminder(m.id, at, note)
     return {"match": m.label(), "kind": kind, "at": at.strftime("%H:%M"),
-            "say": f"OK, I'll remind you at {at:%H:%M}: {note[0].lower() + note[1:]}."}
+            "say": f"OK, I'll remind you at {spoken_time(at)}: {note[0].lower() + note[1:]}."}
 
 
 def _reminder_text(ds: Dataset, row) -> str:
@@ -288,7 +304,7 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
     mine = {s["match"] for s in settled} | {m.label() for m in ds.matches
                                              if {m.home, m.away} & set(store.watchlist())}
     finished.sort(key=lambda f: (f["match"] not in mine, f["kickoff"]))
-    parts = [f"It's now {new:%H:%M}."]
+    parts = [f"It's now {spoken_time(new)}."]
     parts += [r if r.endswith(".") else r + "." for r in reminders]
     if finished:
         parts.append("Full time: " + "; ".join(f"{f['match']} {f['score']}" for f in finished[:4])

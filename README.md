@@ -10,7 +10,7 @@ A family that loves football faces the same problems every weekend:
 
 Match Night Copilot remembers what this household cares about, plans what to watch, and runs a **family prediction league** that settles itself. The twist: you don't win by being right, you win by **beating the market's fair probability**. Calling an 18 % underdog is worth far more than backing a 79 % favourite. Along the way the family learns, without money or betting, what a probability really means and who in the house is over-confident.
 
-![The household's match plan](docs/screenshots/04_plan.png)
+![The Alexa+ simulation: a match card on screen, every MCP tool call live on the right](docs/screenshots/00_simulator.png)
 
 > **Track:** Alexa+ (self-hosted MCP server over Streamable HTTP + a simulated Alexa+ experience)
 > **Mini-challenges:** AWS Builder (Claude on Amazon Bedrock at runtime) · Open Source ([`fair-odds-audit`](https://github.com/Dariojose-cmd/fair-odds-audit), MIT)

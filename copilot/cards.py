@@ -482,15 +482,17 @@ def teams_card(leagues: list[str], teams: list[str], team_info: dict, followed: 
     rows = max(1, -(-min(len(teams), 16) // cols))
     tw, gap = (W - 96 - (cols - 1) * 20) // cols, 20
     th = min(110, (H - 160 - (rows - 1) * 16) // rows)
+    rad = min(32, th // 2 - 12)
+    # one font size for every name (the smallest any of them needs), so the grid reads evenly
+    size = min((_shrink(d, t, 26, True, tw - 2 * rad - 48, 18)[0].size for t in teams[:16]), default=26)
     for i, t in enumerate(teams[:16]):
         r, c = divmod(i, cols)
         x, y = 48 + c * (tw + gap), 150 + r * (th + 16)
         on = t in followed
         d.rounded_rectangle((x, y, x + tw, y + th), radius=18, fill=(12, 58, 82) if on else PANEL,
                             outline=ACCENT if on else EDGE, width=3)
-        rad = min(32, th // 2 - 12)
         _badge(d, x + 18 + rad, y + th // 2, rad, team_info[t]["short"], team_info[t]["color"])
-        f_t, txt = _shrink(d, t, 26, True, tw - 2 * rad - 48, 16)
+        f_t, txt = _font(size, True), _fit(d, t, _font(size, True), tw - 2 * rad - 48)
         d.text((x + 2 * rad + 32, y + th // 2), txt, font=f_t, fill=TEXT, anchor="lm")
     if len(teams) > 16:
         d.text((W / 2, H - 20), f"+ {len(teams) - 16} more", font=_font(22), fill=MUTED, anchor="mm")

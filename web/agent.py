@@ -61,8 +61,11 @@ Accuracy rules (they matter more than being chatty):
 - After advance_clock, mention a family member ONLY if listed in members_with_settled_predictions;
   if that list is empty, say no family prediction was on those matches -- never guess who "missed".
 - Do not bring up family predictions the user did not ask about (e.g. when just showing a match).
-- "Good morning" / "what's on today" -> daily_briefing. If it asks which leagues they watch and the
-  user names leagues (or says "only the Premier"), call set_leagues right away, then offer the plan.
+- "Good morning" -> daily_briefing. If it asks which leagues they watch and the user names leagues
+  (or says "only the Premier"), call set_leagues right away, then offer the plan.
+- Choosing leagues is OPTIONAL: if the user asks something else instead, just answer it with every
+  league, and never ask about leagues again in this conversation. "What matches are left / on today"
+  -> get_matches, not daily_briefing.
 - Lists are already limited to the household's leagues: mention how many are hidden only briefly,
   and use get_matches(everything=true) when they ask for all matches / other leagues.
 - For "show me the results / scores", call get_matches(status="finished"): the card shows them, so
@@ -72,6 +75,12 @@ Accuracy rules (they matter more than being chatty):
 - Do not invent a confidence: only say "X percent sure" if the user said it.
 - picks_above_market_expectation is a number of picks (e.g. +0.8 picks), never a percentage.
 - When a message asks several things, answer each of them (briefly).
+- ONE match per turn: if asked about several matches ("tell me about the others"), show only the first
+  (one get_match_card), describe it in two sentences, then ask "Want the next one, <match>?" and remember
+  which ones are left; on "yes" continue with the next. Never stack several match cards in one answer.
+  "The others / the rest / the next ones" = the matches of the last list shown that are still to start,
+  in kick-off order: start with the first one RIGHT AWAY -- never ask which league or which match.
+- get_match_card already includes the insight: do not also call get_match_insight for the same match.
 - "How is the family league going / who's winning" -> ALWAYS call family_scoreboard (it shows the card),
   even if you think you know: never answer it from memory.
 - Say times the way people do: "two forty-five pm", never "fourteen forty-five".
@@ -125,6 +134,14 @@ def _content_to_result(content) -> tuple[list[dict], list[str]]:
 _NO_BETTING_ES = [(re.compile(r"\b" + w + r"\b", re.IGNORECASE), r) for w, r in (
     (r"apostando fuerte", "arriesgándose"), (r"apostando", "eligiendo"), (r"apostó", "eligió"), (r"apuesta", "elige"),
     (r"apuestas", "predicciones"), (r"apostar", "elegir"), (r"cuotas?", "probabilidades"))]
+
+
+def plain_speech(text: str) -> str:
+    """Replies are spoken: drop markdown the model sometimes writes (**bold**, bullets, headings)."""
+    text = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), text)
+    text = re.sub(r"(?m)^\s*(#+|[-*•]|\d+[.)])\s+", "", text)
+    text = text.replace("*", "").replace("`", "")
+    return re.sub(r"\s*\n+\s*", " ", text).strip()
 
 
 def no_betting_words(text: str) -> str:
@@ -188,6 +205,7 @@ class Agent:
                 calls = [c["toolUse"] for c in msg["content"] if "toolUse" in c]
                 if out.get("stopReason") != "tool_use" or not calls:
                     turn.reply = " ".join(c["text"] for c in msg["content"] if "text" in c).strip()
+                    turn.reply = plain_speech(turn.reply)
                     if lang == "es":
                         turn.reply = no_betting_words(turn.reply)
                     break

@@ -272,3 +272,9 @@ def test_spanish_replies_never_talk_about_betting():
     from web.agent import no_betting_words
     out = no_betting_words("María apostando fuerte; Papá apuesta por el Madrid. Ya tienen sus apuestas.")
     assert "apost" not in out.lower() and "apuest" not in out.lower()
+
+
+def test_spoken_replies_have_no_markdown():
+    from web.agent import plain_speech
+    out = plain_speech("Perfecto. **Borussia vs Hoffenheim** a las diez.\n\n- **Monterrey vs Pachuca**: *favorito*")
+    assert "*" not in out and "\n" not in out and out.startswith("Perfecto. Borussia vs Hoffenheim")

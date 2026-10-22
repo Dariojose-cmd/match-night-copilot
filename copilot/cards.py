@@ -22,6 +22,11 @@ GOOD = (34, 197, 94)
 BAD = (239, 68, 68)
 TRACK = (51, 65, 85)
 GOLD = (250, 204, 21)
+SILVER = (203, 213, 225)
+BRONZE = (217, 140, 82)
+EDGE = (39, 52, 77)
+BG_TOP = (17, 28, 52)
+ACCENT2 = (30, 107, 255)
 FONTS = Path(__file__).resolve().parent / "assets"
 
 
@@ -34,9 +39,47 @@ def _hex(color: str) -> tuple[int, int, int]:
     return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
 
 
+def _shade(c: tuple[int, int, int], k: float) -> tuple[int, int, int]:
+    """k > 0 mixes toward white, k < 0 toward black."""
+    t = 255 if k > 0 else 0
+    return tuple(round(v + (t - v) * abs(k)) for v in c)
+
+
+def _canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """Night-sky background: vertical gradient, a soft glow and the brand accent line on top."""
+    grad = Image.linear_gradient("L").resize((W, H))
+    img = Image.composite(Image.new("RGB", (W, H), BG), Image.new("RGB", (W, H), BG_TOP), grad)
+    glow = Image.radial_gradient("L").resize((900, 900))
+    glow = glow.point(lambda v: max(0, 70 - v // 3))  # bright centre, fades out
+    img.paste(Image.new("RGB", (900, 900), (24, 64, 120)), (W - 520, -560), glow)
+    accent = Image.linear_gradient("L").rotate(90, expand=True).resize((W, 6))
+    img.paste(Image.composite(Image.new("RGB", (W, 6), ACCENT2), Image.new("RGB", (W, 6), (0, 202, 255)),
+                              accent), (0, 0))
+    return img, ImageDraw.Draw(img)
+
+
 def _badge(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int, short: str, color: str) -> None:
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=_hex(color), outline=TEXT, width=4)
-    d.text((cx, cy), short, font=_font(int(r * 0.62), True), fill=TEXT, anchor="mm")
+    """Team badge: a smooth (supersampled) disc with a light-to-dark sheen, a thin ring and the initials."""
+    k = 4
+    size = 2 * (r + 4) * k
+    base = _hex(color)
+    grad = Image.linear_gradient("L").resize((size, size))
+    disc = Image.composite(Image.new("RGB", (size, size), _shade(base, -0.28)),
+                           Image.new("RGB", (size, size), _shade(base, 0.22)), grad)
+    mask = Image.new("L", (size, size), 0)
+    md = ImageDraw.Draw(mask)
+    o = 4 * k
+    md.ellipse((o, o, size - o, size - o), fill=255)
+    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    shadow = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(shadow).ellipse((o, o + 3 * k, size - o, size - o + 3 * k), fill=110)
+    layer.paste((0, 0, 0, 255), (0, 0), shadow)
+    layer.paste(disc, (0, 0), mask)
+    ld = ImageDraw.Draw(layer)
+    ld.ellipse((o, o, size - o, size - o), outline=(255, 255, 255, 230), width=max(2, r // 14) * k)
+    ld.text((size / 2, size / 2), short, font=_font(int(r * 0.62) * k, True), fill=TEXT, anchor="mm")
+    small = layer.resize((size // k, size // k), Image.LANCZOS)
+    d._image.paste(small, (cx - size // k // 2, cy - size // k // 2), small)
 
 
 def _fit(d: ImageDraw.ImageDraw, text: str, font, width: int) -> str:
@@ -64,8 +107,7 @@ def _png(img: Image.Image) -> bytes:
 
 def match_card(insight: dict, teams: dict, household_note: str = "") -> bytes:
     """Teams, status/score, market fair probabilities as bars, model xG and likely scores."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     home, away = insight["match"].split(" vs ")
     d.text((48, 48), f"{insight['league']}  ·  {insight['kickoff']}", font=_font(30), fill=MUTED, anchor="ls")
     status = insight["status"].upper() if insight["status"] != "finished" else "FULL TIME"
@@ -82,19 +124,22 @@ def match_card(insight: dict, teams: dict, household_note: str = "") -> bytes:
 
     # Market fair probabilities
     f = insight["market_fair_probability"]
-    d.rounded_rectangle((48, 340, W - 48, 520), radius=24, fill=PANEL)
+    d.rounded_rectangle((48, 340, W - 48, 520), radius=24, fill=PANEL, outline=EDGE, width=2)
     d.text((80, 382), "Fair chances (market, no bookmaker margin)", font=_font(28, True), fill=TEXT, anchor="ls")
-    cols = (("Home", f["home"]), ("Draw", f["draw"]), ("Away", f["away"]))
+    cols = ((home, f["home"], _hex(teams[home]["color"])), ("Draw", f["draw"], (100, 116, 139)),
+            (away, f["away"], _hex(teams[away]["color"])))
+    top = max(f["home"], f["draw"], f["away"])
     cw = (W - 160 - 2 * 40) / 3
-    for i, (label, p) in enumerate(cols):
+    for i, (label, p, colour) in enumerate(cols):
         x = 80 + i * (cw + 40)
-        d.text((x, 440), label, font=_font(26), fill=MUTED, anchor="ls")
-        d.text((x + cw, 440), f"{p * 100:.0f}%", font=_font(34, True), fill=TEXT, anchor="rs")
+        f_l, shown = _shrink(d, label, 26, False, cw - 110, 16)
+        d.text((x, 440), shown, font=f_l, fill=MUTED, anchor="ls")
+        d.text((x + cw, 440), f"{p * 100:.0f}%", font=_font(34, True), fill=GOLD if p == top else TEXT, anchor="rs")
         d.rounded_rectangle((x, 462, x + cw, 482), radius=10, fill=TRACK)
-        d.rounded_rectangle((x, 462, x + max(20, cw * p), 482), radius=10, fill=ACCENT)
+        d.rounded_rectangle((x, 462, x + max(20, cw * p), 482), radius=10, fill=_shade(colour, 0.1))
 
     m = insight["model"]
-    d.rounded_rectangle((48, 548, W - 48, 690), radius=24, fill=PANEL)
+    d.rounded_rectangle((48, 548, W - 48, 690), radius=24, fill=PANEL, outline=EDGE, width=2)
     d.text((80, 592), "Our model", font=_font(28, True), fill=TEXT, anchor="ls")
     xg = f"Expected goals  {m['expected_goals'][0]:.1f} – {m['expected_goals'][1]:.1f}"
     scores = "Likely scores  " + "   ".join(f"{s['score']} ({s['probability'] * 100:.0f}%)"
@@ -110,8 +155,7 @@ def match_card(insight: dict, teams: dict, household_note: str = "") -> bytes:
 
 def plan_card(plan: list[dict], teams: dict, now: str) -> bytes:
     """Tonight's watch plan: one row per match with time, teams and why."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Today's match plan", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     d.text((48, 112), "Picked for your household: teams you follow first, then the best games left.",
@@ -120,7 +164,7 @@ def plan_card(plan: list[dict], teams: dict, now: str) -> bytes:
         d.text((W / 2, 400), "Nothing left to start today", font=_font(40, True), fill=MUTED, anchor="mm")
     for i, p in enumerate(plan[:4]):
         y = 150 + i * 138
-        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL)
+        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL, outline=EDGE, width=2)
         home, away = p["match"].split(" vs ")
         _badge(d, 104, y + 61, 30, teams[home]["short"], teams[home]["color"])
         _badge(d, 174, y + 61, 30, teams[away]["short"], teams[away]["color"])
@@ -135,14 +179,13 @@ def plan_card(plan: list[dict], teams: dict, now: str) -> bytes:
 def results_card(finished: list[dict], settled: list[dict], teams: dict, now: str,
                  reminders: tuple[str, ...] = ()) -> bytes:
     """What happened while the clock moved: final scores and family predictions settled."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Full-time scores", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     rows = finished[:7]
     for i, f in enumerate(rows):
         y = 100 + i * 74
-        d.rounded_rectangle((48, y, 820, y + 62), radius=16, fill=PANEL)
+        d.rounded_rectangle((48, y, 820, y + 62), radius=16, fill=PANEL, outline=EDGE, width=2)
         home, away = f["match"].split(" vs ")
         _badge(d, 84, y + 31, 22, teams[home]["short"], teams[home]["color"])
         f_h, shown = _shrink(d, home, 26, True, 270, 18)
@@ -152,7 +195,7 @@ def results_card(finished: list[dict], settled: list[dict], teams: dict, now: st
         d.text((782, y + 31), shown, font=f_a, fill=TEXT, anchor="rm")
     if len(finished) > len(rows):
         d.text((434, H - 40), f"+ {len(finished) - len(rows)} more finished", font=_font(24), fill=MUTED, anchor="mm")
-    d.rounded_rectangle((850, 100, W - 48, H - 40), radius=22, fill=PANEL)
+    d.rounded_rectangle((850, 100, W - 48, H - 40), radius=22, fill=PANEL, outline=EDGE, width=2)
     d.text((878, 144), "Family picks", font=_font(30, True), fill=TEXT, anchor="ls")
     if not settled:
         d.text((878, 196), "None settled now", font=_font(24), fill=MUTED, anchor="ls")
@@ -171,8 +214,7 @@ def results_card(finished: list[dict], settled: list[dict], teams: dict, now: st
 
 def scoreboard_card(board: list[dict], title: str = "Family prediction league",
                     champions: tuple[str, ...] = ()) -> bytes:
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((48, 112), "Right picks vs. what the market expected — who really beats the odds?",
            font=_font(26), fill=MUTED, anchor="ls")
@@ -180,6 +222,17 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league",
     for text, x, anchor in heads:
         d.text((x, 180), text, font=_font(24, True), fill=MUTED, anchor=anchor)
     if champions:
+        top = 230 + len(board[:6]) * 78
+        if top < H - 120:  # room left: a headline in the middle of the confetti
+            names = " & ".join(champions)
+            line = f"{names} win{'s' if len(champions) == 1 else ''} the family league!"
+            f_c, line = _shrink(d, line, 50, True, W - 200, 26)
+            cy = (top + H) // 2
+            tw = d.textlength(line, font=f_c)
+            _confetti(d, top, (W / 2 - tw / 2 - 30, cy - 45, W / 2 + tw / 2 + 30, cy + 45))
+            d.text((W / 2, cy), line, font=f_c, fill=GOLD, anchor="mm")
+        else:
+            _confetti(d, top)
         _trophy(d, W - 120, 78)
     if not board:
         d.text((W / 2, 400), "No predictions yet", font=_font(40, True), fill=MUTED, anchor="mm")
@@ -187,18 +240,21 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league",
         y = 220 + i * 78
         champ = b["member"] in champions
         d.rounded_rectangle((48, y, W - 48, y + 64), radius=18, fill=(66, 52, 10) if champ else PANEL,
-                            outline=GOLD if champ else None, width=3)
+                            outline=GOLD if champ else EDGE, width=3 if champ else 2)
         cy = y + 32
-        medal = f"{i + 1}."
-        d.text((80, cy), f"{medal}  {b['member']}", font=_font(32, True), fill=GOLD if champ else TEXT, anchor="lm")
+        medal = (GOLD, SILVER, BRONZE)[i] if i < 3 and board[i]["settled"] else TRACK
+        d.ellipse((72, cy - 19, 110, cy + 19), fill=medal)
+        d.text((91, cy + 1), str(i + 1), font=_font(22, True), fill=BG if medal != TRACK else TEXT, anchor="mm")
+        d.text((128, cy), b["member"], font=_font(32, True), fill=GOLD if champ else TEXT, anchor="lm")
         if champ:
-            nw = d.textlength(f"{medal}  {b['member']}", font=_font(32, True))
-            d.rounded_rectangle((100 + nw, cy - 16, 100 + nw + 150, cy + 16), radius=16, fill=GOLD)
-            d.text((100 + nw + 75, cy), "CHAMPION", font=_font(18, True), fill=BG, anchor="mm")
+            nw = d.textlength(b["member"], font=_font(32, True))
+            d.rounded_rectangle((148 + nw, cy - 16, 148 + nw + 150, cy + 16), radius=16, fill=GOLD)
+            d.text((148 + nw + 75, cy), "CHAMPION", font=_font(18, True), fill=BG, anchor="mm")
         d.text((560, cy), f"{b['correct']}/{b['settled']}", font=_font(32, True), fill=TEXT, anchor="rm")
         d.text((860, cy), f"{b['expected_by_market']:.1f}", font=_font(30), fill=MUTED, anchor="rm")
-        edge = b["picks_above_market_expectation"]
-        d.text((1200, cy), f"{edge:+.1f}", font=_font(34, True), fill=GOOD if edge >= 0 else BAD, anchor="rm")
+        edge = round(b["picks_above_market_expectation"], 1) + 0.0  # no "-0.0"
+        colour = GOOD if edge > 0 else BAD if edge < 0 else MUTED
+        d.text((1200, cy), f"{edge:+.1f}" if edge else "0.0", font=_font(34, True), fill=colour, anchor="rm")
     return _png(img)
 
 
@@ -215,8 +271,7 @@ def _status_tag(d: ImageDraw.ImageDraw, x: int, cy: int, item: dict) -> None:
 
 def matches_card(items: list[dict], teams: dict, now: str, title: str = "Today's matches") -> bytes:
     """A compact list: live first, then still to start, then full time. Two columns of 7."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     order = {"live": 0, "upcoming": 1, "finished": 2}
@@ -229,7 +284,7 @@ def matches_card(items: list[dict], teams: dict, now: str, title: str = "Today's
     for i, it in enumerate(shown):
         col, row = divmod(i, per_col)
         x0, y = 48 + col * (col_w + 24), 104 + row * 80
-        d.rounded_rectangle((x0, y, x0 + col_w, y + 68), radius=16, fill=PANEL)
+        d.rounded_rectangle((x0, y, x0 + col_w, y + 68), radius=16, fill=PANEL, outline=EDGE, width=2)
         home, away = it["match"].split(" vs ")
         cy = y + 34
         _badge(d, x0 + 34, cy, 20, teams[home]["short"], teams[home]["color"])
@@ -246,10 +301,9 @@ def matches_card(items: list[dict], teams: dict, now: str, title: str = "Today's
 
 def prediction_card(saved: dict, family: list[dict], teams: dict) -> bytes:
     """The prediction just saved (big), and every saved family prediction on the right."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Prediction saved", font=_font(44, True), fill=TEXT, anchor="ls")
-    d.rounded_rectangle((48, 100, 760, H - 40), radius=24, fill=PANEL)
+    d.rounded_rectangle((48, 100, 760, H - 40), radius=24, fill=PANEL, outline=EDGE, width=2)
     home, away = saved["match"].split(" vs ")
     _badge(d, 200, 215, 70, teams[home]["short"], teams[home]["color"])
     _badge(d, 608, 215, 70, teams[away]["short"], teams[away]["color"])
@@ -268,7 +322,7 @@ def prediction_card(saved: dict, family: list[dict], teams: dict) -> bytes:
                fill=TEXT, anchor="ls")
     d.text((88, 640), "Settles automatically after the final whistle", font=_font(22), fill=MUTED, anchor="ls")
 
-    d.rounded_rectangle((790, 100, W - 48, H - 40), radius=24, fill=PANEL)
+    d.rounded_rectangle((790, 100, W - 48, H - 40), radius=24, fill=PANEL, outline=EDGE, width=2)
     d.text((818, 146), "Family predictions", font=_font(30, True), fill=TEXT, anchor="ls")
     colors = {"pending": ACCENT, "right": GOOD, "wrong": BAD}
     for i, f in enumerate(family[-7:]):
@@ -282,8 +336,7 @@ def prediction_card(saved: dict, family: list[dict], teams: dict) -> bytes:
 
 def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
     """Teams the household follows and their match of the day."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Teams you follow", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     d.text((48, 112), "Remembered across sessions. Their matches always make the plan.", font=_font(26),
@@ -292,7 +345,7 @@ def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
         d.text((W / 2, 400), "Not following any team yet", font=_font(40, True), fill=MUTED, anchor="mm")
     for i, e in enumerate(entries[:4]):
         y = 150 + i * 138
-        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL)
+        d.rounded_rectangle((48, y, W - 48, y + 122), radius=22, fill=PANEL, outline=EDGE, width=2)
         t = teams[e["team"]]
         _badge(d, 118, y + 61, 44, t["short"], t["color"])
         f_t, txt = _shrink(d, e["team"], 38, True, 600, 22)
@@ -303,6 +356,23 @@ def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
         if g:
             _status_tag(d, W - 80, y + 61, g)
     return _png(img)
+
+
+def _confetti(d: ImageDraw.ImageDraw, top: int, keep_clear: tuple = (0, 0, 0, 0)) -> None:
+    """Fixed sprinkle of confetti in the empty lower part of the champion card (same every time)."""
+    import random
+    rnd = random.Random(7)
+    colours = (GOLD, ACCENT, GOOD, (244, 114, 182), (167, 139, 250))
+    for _ in range(70 if top < H - 80 else 0):
+        x, y = rnd.randint(40, W - 40), rnd.randint(top, H - 20)
+        w, h = rnd.randint(6, 14), rnd.randint(3, 6)
+        c = rnd.choice(colours)
+        if keep_clear[0] - 14 <= x <= keep_clear[2] and keep_clear[1] - 6 <= y <= keep_clear[3]:
+            continue
+        if rnd.random() < 0.3:
+            d.ellipse((x, y, x + w // 2 + 3, y + w // 2 + 3), fill=c)
+        else:
+            d.polygon([(x, y), (x + w, y + rnd.randint(-4, 4)), (x + w, y + h), (x, y + h)], fill=c)
 
 
 def _trophy(d: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
@@ -318,15 +388,14 @@ def _trophy(d: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
 
 def reminders_card(reminders: list[str], ds, now: str) -> bytes:
     """Only reminders fired (e.g. "Half-time in Paris FC vs Rennes: 2-1"): show them big."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Reminder", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     rows = reminders[:3]
     h = (H - 140) // max(1, len(rows)) - 20
     for i, text in enumerate(rows):
         y = 110 + i * (h + 20)
-        d.rounded_rectangle((48, y, W - 48, y + h), radius=24, fill=PANEL)
+        d.rounded_rectangle((48, y, W - 48, y + h), radius=24, fill=PANEL, outline=EDGE, width=2)
         label, _, score = text.partition(": ")
         m = next((m for m in ds.matches if m.label() in label), None)
         cy = y + h // 2
@@ -348,8 +417,7 @@ def reminders_card(reminders: list[str], ds, now: str) -> bytes:
 
 def leagues_card(counts: dict, selected: list[str], title: str, subtitle: str) -> bytes:
     """Today's leagues as big tiles (match count each); the household's ones lit up."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((48, 112), _fit(d, subtitle, _font(26), W - 96), font=_font(26), fill=MUTED, anchor="ls")
     items = sorted(counts.items(), key=lambda kv: (kv[0] not in selected, -kv[1], kv[0]))
@@ -359,7 +427,7 @@ def leagues_card(counts: dict, selected: list[str], title: str, subtitle: str) -
         x, y = 48 + c * (tw + gap), 150 + r * (th + gap)
         on = lg in selected
         d.rounded_rectangle((x, y, x + tw, y + th), radius=22, fill=(12, 58, 82) if on else PANEL,
-                            outline=ACCENT if on else None, width=4)
+                            outline=ACCENT if on else EDGE, width=4)
         f_l, txt = _shrink(d, lg, 34, True, tw - 48, 20)
         d.text((x + 24, y + 56), txt, font=f_l, fill=TEXT, anchor="lm")
         d.text((x + 24, y + 108), f"{n} match{'es' if n != 1 else ''} today", font=_font(24), fill=MUTED, anchor="lm")
@@ -371,8 +439,7 @@ def leagues_card(counts: dict, selected: list[str], title: str, subtitle: str) -
 
 def predictions_card(preds: list[dict], teams: dict, now: str, title: str = "Family predictions") -> bytes:
     """Who picked what, in which match, and where each pick stands (to play / live / right / wrong)."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
     if not preds:
@@ -380,7 +447,7 @@ def predictions_card(preds: list[dict], teams: dict, now: str, title: str = "Fam
     rows = preds[:7]
     for i, p in enumerate(rows):
         y = 100 + i * 80
-        d.rounded_rectangle((48, y, W - 48, y + 68), radius=16, fill=PANEL)
+        d.rounded_rectangle((48, y, W - 48, y + 68), radius=16, fill=PANEL, outline=EDGE, width=2)
         cy = y + 34
         home, away = p["match"].split(" vs ")
         _badge(d, 84, cy, 20, teams[home]["short"], teams[home]["color"])
@@ -407,8 +474,7 @@ def predictions_card(preds: list[dict], teams: dict, now: str, title: str = "Fam
 
 def teams_card(leagues: list[str], teams: list[str], team_info: dict, followed: list[str]) -> bytes:
     """Onboarding step 2: every team of the chosen leagues playing today, as badges to pick from."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Pick a favourite team", font=_font(44, True), fill=TEXT, anchor="ls")
     d.text((48, 112), _fit(d, "Playing today in " + " · ".join(leagues), _font(26), W - 96), font=_font(26),
            fill=MUTED, anchor="ls")
@@ -421,7 +487,7 @@ def teams_card(leagues: list[str], teams: list[str], team_info: dict, followed: 
         x, y = 48 + c * (tw + gap), 150 + r * (th + 16)
         on = t in followed
         d.rounded_rectangle((x, y, x + tw, y + th), radius=18, fill=(12, 58, 82) if on else PANEL,
-                            outline=ACCENT if on else None, width=3)
+                            outline=ACCENT if on else EDGE, width=3)
         rad = min(32, th // 2 - 12)
         _badge(d, x + 18 + rad, y + th // 2, rad, team_info[t]["short"], team_info[t]["color"])
         f_t, txt = _shrink(d, t, 26, True, tw - 2 * rad - 48, 16)
@@ -433,8 +499,7 @@ def teams_card(leagues: list[str], teams: list[str], team_info: dict, followed: 
 
 def help_card(examples: list[dict], followed: tuple[str, ...] = ()) -> bytes:
     """Things you can ask: what it does + the exact sentence to say."""
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     d.text((48, 70), "Things you can ask", font=_font(44, True), fill=TEXT, anchor="ls")
     sub = "Just say it — or tap a suggestion below the screen."
     if followed:
@@ -449,7 +514,7 @@ def help_card(examples: list[dict], followed: tuple[str, ...] = ()) -> bytes:
     for i, e in enumerate(examples[:6]):
         r, c = divmod(i, cols)
         x, y = 48 + c * (tw + gap), 150 + r * 180
-        d.rounded_rectangle((x, y, x + tw, y + 160), radius=22, fill=PANEL)
+        d.rounded_rectangle((x, y, x + tw, y + 160), radius=22, fill=PANEL, outline=EDGE, width=2)
         d.text((x + 28, y + 46), e["what"].upper(), font=_font(22, True), fill=ACCENT, anchor="lm")
         f_q, txt = _shrink(d, f"“{e['say_this']}”", 32, True, tw - 56, 18)
         d.text((x + 28, y + 104), txt, font=f_q, fill=TEXT, anchor="lm")

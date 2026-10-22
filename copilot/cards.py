@@ -344,3 +344,26 @@ def reminders_card(reminders: list[str], ds, now: str) -> bytes:
             f_t, txt = _shrink(d, text, 40, True, W - 160, 20)
             d.text((W / 2, cy), txt, font=f_t, fill=TEXT, anchor="mm")
     return _png(img)
+
+
+def leagues_card(counts: dict, selected: list[str], title: str, subtitle: str) -> bytes:
+    """Today's leagues as big tiles (match count each); the household's ones lit up."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((48, 112), _fit(d, subtitle, _font(26), W - 96), font=_font(26), fill=MUTED, anchor="ls")
+    items = sorted(counts.items(), key=lambda kv: (kv[0] not in selected, -kv[1], kv[0]))
+    cols, tw, th, gap = 3, (W - 96 - 2 * 24) // 3, 150, 24
+    for i, (lg, n) in enumerate(items[:9]):
+        r, c = divmod(i, cols)
+        x, y = 48 + c * (tw + gap), 150 + r * (th + gap)
+        on = lg in selected
+        d.rounded_rectangle((x, y, x + tw, y + th), radius=22, fill=(12, 58, 82) if on else PANEL,
+                            outline=ACCENT if on else None, width=4)
+        f_l, txt = _shrink(d, lg, 34, True, tw - 48, 20)
+        d.text((x + 24, y + 56), txt, font=f_l, fill=TEXT, anchor="lm")
+        d.text((x + 24, y + 108), f"{n} match{'es' if n != 1 else ''} today", font=_font(24), fill=MUTED, anchor="lm")
+        if on:
+            d.ellipse((x + tw - 52, y + 22, x + tw - 22, y + 52), fill=ACCENT)
+            d.line((x + tw - 45, y + 37, x + tw - 39, y + 44, x + tw - 28, y + 30), fill=BG, width=4)
+    return _png(img)

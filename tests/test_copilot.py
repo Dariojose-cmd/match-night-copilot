@@ -192,3 +192,46 @@ class TestQaPhone:
         out = core.advance_clock(ds, st, minutes=2)                         # the phone test: "fast forward 2 minutes"
         assert at == "14:47" and out["reminders"] and not out["finished"] and not out["settled"]
         assert cards.reminders_card(out["reminders"], ds, out["now"])[:4] == b"\x89PNG"
+
+
+class TestHouseholdLeagues:
+    def test_first_morning_asks_which_leagues(self, env):
+        out = core.daily_briefing(*env)
+        assert out["needs_setup"] and "Which leagues" in out["say"]
+        assert sum(out["available_leagues"].values()) == len(env[0].matches)
+
+    @pytest.mark.parametrize("said,league", [("Premier", "Premier League"), ("the English league", "Premier League"),
+                                             ("ecuadorian", "LigaPro Ecuador"), ("LigaPro", "LigaPro Ecuador"),
+                                             ("serie a", "Serie A"), ("Mexican football", "Liga MX")])
+    def test_league_names_as_people_say_them(self, env, said, league):
+        assert core.resolve_league(env[0], said) == league
+
+    def test_unknown_league_lists_the_real_ones(self, env):
+        with pytest.raises(core.CopilotError, match="Premier League"):
+            core.resolve_league(env[0], "Eredivisie")
+
+    def test_lists_plan_and_results_follow_the_household(self, env):
+        ds, st = env
+        core.set_leagues(ds, st, ["Premier"])
+        core.follow_team(ds, st, "Emelec")
+        listed = core.list_matches(ds, st)
+        leagues = {m["league"] for m in listed["matches"]}
+        assert leagues == {"Premier League", "LigaPro Ecuador"} and len(listed["matches"]) == 5
+        assert listed["hidden_other_leagues"] == len(ds.matches) - 5
+        assert len(core.list_matches(ds, st, everything=True)["matches"]) == len(ds.matches)
+        assert all(p["league"] in ("Premier League", "LigaPro Ecuador") for p in core.plan_match_night(ds, st)["plan"])
+        out = core.advance_clock(ds, st, to="19:00")
+        assert {f["league"] for f in out["finished"]} <= {"Premier League", "LigaPro Ecuador"}
+        assert out["finished_in_other_leagues"] > 0
+        brief = core.daily_briefing(ds, st)
+        assert not brief["needs_setup"]
+
+    def test_all_clears_the_filter_and_reset_forgets(self, env):
+        ds, st = env
+        core.set_leagues(ds, st, ["Premier", "Serie A"])
+        core.set_leagues(ds, st, ["Serie A"], mode="remove")
+        assert st.get_leagues() == ["Premier League"]
+        core.set_leagues(ds, st, [], mode="all")
+        assert len(core.list_matches(ds, st)["matches"]) == len(ds.matches)
+        core.set_leagues(ds, st, ["Premier"]); st.reset()
+        assert st.get_leagues() == []

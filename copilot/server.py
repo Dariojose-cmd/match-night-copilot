@@ -31,6 +31,8 @@ Speak like a friendly sports analyst, short and clear (answers are read aloud).
   mention the model only as a second opinion. Never present them as betting advice.
 - Use plan_match_night for "what should we watch", get_match_insight for one match,
   get_match_card when the user wants to SEE it (screen devices).
+- daily_briefing for "good morning" / "what's on today"; set_leagues when the family says which
+  leagues they watch (matches, plan and results then show only those, plus followed teams).
 - Family memory: follow_team, predict (who, match, pick, optional confidence), family_scoreboard.
   Predictions close at kick-off and settle automatically after full time.
 - set_reminder for kick-off / half-time / full-time alerts.
@@ -61,12 +63,13 @@ def _run(fn, *args, **kwargs):
 
 @mcp.tool(annotations=READ)
 def get_matches(team: Optional[str] = None, league: Optional[str] = None,
-                status: Optional[Literal["upcoming", "live", "finished"]] = None) -> list:
+                status: Optional[Literal["upcoming", "live", "finished"]] = None, everything: bool = False) -> list:
     """Today's matches with kick-off time and status (upcoming / live / finished + score).
     Optionally filter by team name (e.g. "Madrid", "Emelec"), league (e.g. "Premier") or status
     ("finished" for "show me the results"). Returns a compact list card for the screen -- prefer it
-    over reading many scores aloud."""
-    result = _run(core.list_matches, team=team, league=league, status=status)
+    over reading many scores aloud. By default only the household's leagues (+ followed teams);
+    everything=true when the user asks for ALL matches / other leagues."""
+    result = _run(core.list_matches, team=team, league=league, status=status, everything=everything)
     title = {"finished": "Full-time scores", "live": "Live now", "upcoming": "Still to come"}.get(status or "", "")
     title = title or (f"{league.title()} matches" if league else ("Today's matches" if not team else "Matches"))
     return [result, Image(data=cards.matches_card(result["matches"], ds.teams, result["now"], title), format="png")]
@@ -97,6 +100,31 @@ def plan_match_night(max_matches: int = 3) -> list:
     result = _run(core.plan_match_night, max_matches=max_matches)
     now = core.now_of(ds, store).strftime("%H:%M")
     return [result, Image(data=cards.plan_card(result["plan"], ds.teams, now), format="png")]
+
+
+@mcp.tool(annotations=READ)
+def daily_briefing() -> list:
+    """The morning hello ("good morning", "what's on today?"): the household's matches today and
+    their teams' kick-offs. The first time (no leagues chosen yet) it asks which leagues the family watches."""
+    result = _run(core.daily_briefing)
+    if result["needs_setup"]:
+        card = cards.leagues_card(result["available_leagues"], [], "Good morning!",
+                                  "Which leagues does the family watch? I'll remember it.")
+    else:
+        card = cards.matches_card(result["matches"], ds.teams, result["now"], "Good morning! Your matches today")
+    return [result, Image(data=card, format="png")]
+
+
+@mcp.tool(annotations=WRITE)
+def set_leagues(leagues: Optional[list[str]] = None, mode: Literal["only", "add", "remove", "all"] = "only") -> list:
+    """Remember which leagues the household watches ("we only watch the Premier League and LigaPro").
+    From then on matches, the plan and results show only those leagues plus followed teams.
+    mode: only = replace, add, remove, all = show every league again. Remembered across sessions."""
+    result = _run(core.set_leagues, leagues or [], mode=mode)
+    counts = {lg: sum(m.league == lg for m in ds.matches) for lg in core.all_leagues(ds)}
+    card = cards.leagues_card(counts, result["leagues"], "Your leagues",
+                              "Remembered across sessions. Say 'show all matches' any time to see the rest.")
+    return [result, Image(data=card, format="png")]
 
 
 @mcp.tool(annotations=WRITE)

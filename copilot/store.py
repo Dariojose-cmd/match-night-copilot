@@ -4,11 +4,12 @@
 * predictions -- who predicted what, how sure they were, and the outcome once
   the match is over (settled automatically)
 * reminders   -- "tell me before/at half-time of ..."
-* settings    -- the demo clock
+* settings    -- the demo clock and the household's leagues
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -65,6 +66,16 @@ class Store:
     def set_now(self, now: datetime) -> None:
         with self._conn() as c:
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_now', ?)", (now.isoformat(),))
+
+    # --- household leagues (empty = every league) ---
+    def get_leagues(self) -> list[str]:
+        with self._conn() as c:
+            row = c.execute("SELECT value FROM settings WHERE key = 'leagues'").fetchone()
+        return json.loads(row["value"]) if row else []
+
+    def set_leagues(self, leagues: list[str]) -> None:
+        with self._conn() as c:
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('leagues', ?)", (json.dumps(leagues),))
 
     # --- watchlist ---
     def watch(self, team: str, now: datetime) -> bool:

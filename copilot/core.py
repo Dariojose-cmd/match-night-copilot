@@ -73,6 +73,91 @@ def _summary(m: Match, now: datetime) -> dict:
     return out
 
 
+# --- the household's leagues ------------------------------------------------------
+
+LEAGUE_ALIASES = {  # how people say them -> the dataset's league names
+    "premier": "Premier League", "english": "Premier League", "epl": "Premier League", "england": "Premier League",
+    "la liga": "La Liga", "laliga": "La Liga", "spanish": "La Liga", "spain": "La Liga",
+    "serie a": "Serie A", "italian": "Serie A", "italy": "Serie A",
+    "ligue 1": "Ligue 1", "french": "Ligue 1", "france": "Ligue 1",
+    "bundesliga": "Bundesliga", "german": "Bundesliga", "germany": "Bundesliga",
+    "ligapro": "LigaPro Ecuador", "ecuador": "LigaPro Ecuador", "ecuadorian": "LigaPro Ecuador",
+    "liga mx": "Liga MX", "mexican": "Liga MX", "mexico": "Liga MX",
+}
+
+
+def all_leagues(ds: Dataset) -> list[str]:
+    return sorted({m.league for m in ds.matches})
+
+
+def resolve_league(ds: Dataset, name: str) -> str:
+    q = name.strip().lower()
+    for lg in all_leagues(ds):
+        if q == lg.lower() or (len(q) >= 4 and q in lg.lower()):
+            return lg
+    for alias, lg in LEAGUE_ALIASES.items():
+        if alias in q:
+            return lg
+    raise CopilotError(f"I don't have a league called '{name}' today. Leagues on this matchday: "
+                       + ", ".join(all_leagues(ds)) + ".")
+
+
+def is_household_match(m: Match, leagues: list[str], followed: list[str]) -> bool:
+    """No leagues chosen = everything; otherwise their leagues plus any team they follow."""
+    return not leagues or m.league in leagues or m.home in followed or m.away in followed
+
+
+def household_matches(ds: Dataset, store: Store) -> list[Match]:
+    leagues, followed = store.get_leagues(), store.watchlist()
+    return [m for m in ds.matches if is_household_match(m, leagues, followed)]
+
+
+def set_leagues(ds: Dataset, store: Store, leagues: list[str], mode: str = "only") -> dict:
+    """mode: only (replace), add, remove, all (clear the filter: every league again)."""
+    if mode == "all":
+        store.set_leagues([])
+        return {"leagues": [], "say": f"Done, you'll see every league again: {len(ds.matches)} matches today."}
+    names = [resolve_league(ds, n) for n in leagues]
+    current = store.get_leagues()
+    new = {"only": names, "add": current + [n for n in names if n not in current],
+           "remove": [c for c in current if c not in names]}.get(mode)
+    if new is None:
+        raise CopilotError("mode must be only, add, remove or all")
+    store.set_leagues(new)
+    n = len(household_matches(ds, store))
+    shown = " and ".join(new) if new else "every league"
+    return {"leagues": new, "matches_today": n,
+            "say": f"Got it, from now on I'll show {shown}" + (" plus the teams you follow" if store.watchlist() and new else "")
+                   + f": {n} matches today."}
+
+
+def daily_briefing(ds: Dataset, store: Store) -> dict:
+    """The morning hello: today's games for this household, or -- first time -- which leagues they watch."""
+    now = now_of(ds, store)
+    leagues, followed = store.get_leagues(), store.watchlist()
+    if not leagues and not followed:
+        counts = {lg: sum(m.league == lg for m in ds.matches) for lg in all_leagues(ds)}
+        return {"now": now.strftime("%H:%M"), "needs_setup": True, "available_leagues": counts,
+                "say": (f"Good morning! There are {len(ds.matches)} matches today across {len(counts)} leagues. "
+                        "Which leagues does the family watch? I'll remember it.")}
+    mine = [m for m in household_matches(ds, store) if m.status(now) != "finished"]
+    mine.sort(key=lambda m: m.kickoff)
+    items = [_summary(m, now) for m in mine]
+    team_games = [m for m in mine if m.home in followed or m.away in followed]
+    parts = [f"Good morning! Today you have {len(items)} match{'es' if len(items) != 1 else ''}"
+             + (f" in {' and '.join(leagues)}" if leagues else "")]
+    for m in team_games[:2]:
+        t = m.home if m.home in followed else m.away
+        parts.append(f"{t} play at {spoken_time(m.kickoff)}")
+    if items:
+        parts.append(f"first up {mine[0].label()} at {spoken_time(mine[0].kickoff)}")
+    say = ", ".join(parts) + ". Want the plan for today?"
+    if not items:
+        say = "Good morning! Nothing left today in your leagues. Want to see everything else?"
+    return {"now": now.strftime("%H:%M"), "needs_setup": False, "leagues": leagues, "following": followed,
+            "matches": items, "say": say}
+
+
 # --- reading -----------------------------------------------------------------
 
 def _kickoff(ds: Dataset, item: dict) -> datetime:
@@ -80,9 +165,14 @@ def _kickoff(ds: Dataset, item: dict) -> datetime:
 
 
 def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: Optional[str] = None,
-                 status: Optional[str] = None) -> dict:
+                 status: Optional[str] = None, everything: bool = False) -> dict:
     now = now_of(ds, store)
     ms = ds.matches
+    hidden = 0
+    if not (team or league or everything):  # the household's own leagues unless asked for more
+        mine = household_matches(ds, store)
+        hidden = len(ms) - len(mine)
+        ms = mine
     if status:
         ms = [m for m in ms if m.status(now) == status]
     if team:
@@ -96,7 +186,9 @@ def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: 
     upcoming = [i for i in items if i["status"] == "upcoming"]
     say = (f"There are {len(items)} matches" + (f", {len(upcoming)} still to start" if upcoming else "")
            + (f". Next up: {upcoming[0]['match']} at {spoken_time(_kickoff(ds, upcoming[0]))}." if upcoming else "."))
-    return {"now": now.strftime("%H:%M"), "matches": items, "say": say}
+    if hidden:
+        say += f" ({hidden} more in other leagues -- just ask for all matches.)"
+    return {"now": now.strftime("%H:%M"), "matches": items, "hidden_other_leagues": hidden, "say": say}
 
 
 def match_insight(ds: Dataset, store: Store, query: str) -> dict:
@@ -143,7 +235,7 @@ def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
     now = now_of(ds, store)
     followed = set(store.watchlist())
     scored = []
-    for m in ds.matches:
+    for m in household_matches(ds, store):
         if m.status(now) != "upcoming":
             continue
         f = m.market_fair
@@ -314,8 +406,10 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
     if new < now:
         raise CopilotError("The demo clock only moves forward (use reset_demo to start over).")
     store.set_now(new)
-    finished = [_summary(m, new) for m in ds.matches
-                if m.status(now) != "finished" and m.status(new) == "finished"]
+    ours = {m.id for m in household_matches(ds, store)}
+    all_finished = [m for m in ds.matches if m.status(now) != "finished" and m.status(new) == "finished"]
+    finished = [_summary(m, new) for m in all_finished if m.id in ours]
+    others = len(all_finished) - len(finished)
     reminders = [_reminder_text(ds, r) for r in store.due_reminders(new)]
     settled = settle_predictions(ds, store)
     # The household's matches first: predicted ones and followed teams, then the rest by kick-off.
@@ -327,17 +421,19 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
     if finished:
         parts.append("Full time: " + "; ".join(f"{f['match']} {f['score']}" for f in finished[:4])
                      + (f" and {len(finished) - 4} more" if len(finished) > 4 else "") + ".")
+    if others:
+        parts.append(f"({others} more finished in other leagues.)")
     if settled:
         parts.append(f"{len(settled)} family prediction(s) settled.")
     elif finished:
         parts.append("No family prediction was on these matches.")
     complete = matchday_complete(ds, store)
-    if complete and finished and store.predictions():
+    if complete and all_finished and store.predictions():
         parts.append("That was the last match of the day. Want to see who won the family league?")
     # Only these members may be mentioned: a prediction the tool rejected earlier does not exist.
     return {"now": new.strftime("%H:%M"), "reminders": reminders, "finished": finished, "settled": settled,
             "members_with_settled_predictions": sorted({s["member"] for s in settled}),
-            "matchday_complete": complete,
+            "matchday_complete": complete, "finished_in_other_leagues": others,
             "say": " ".join(parts)}
 
 

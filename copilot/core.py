@@ -135,9 +135,32 @@ def set_leagues(ds: Dataset, store: Store, leagues: list[str], mode: str = "only
     store.set_leagues(new)
     n = len(household_matches(ds, store))
     shown = " and ".join(new) if new else "every league"
-    return {"leagues": new, "matches_today": n,
-            "say": f"Got it, from now on I'll show {shown}" + (" plus the teams you follow" if store.watchlist() and new else "")
-                   + f": {n} matches today."}
+    teams = sorted({t for m in ds.matches if m.league in new for t in (m.home, m.away)})
+    say = (f"Got it, from now on I'll show {shown}" + (" plus the teams you follow" if store.watchlist() and new else "")
+           + f": {n} matches today.")
+    if new and not store.watchlist():  # onboarding, step 2: a favourite team
+        say += " Does the family have a favourite team? The teams are on screen: just tell me one, or say none."
+    return {"leagues": new, "matches_today": n, "teams_playing_today": teams, "say": say}
+
+
+EXAMPLES = [
+    ("Plan the day", "What should we watch today?"),
+    ("Any match", "Tell me about Juventus against Lazio"),
+    ("Family game", "Dad thinks Real Madrid wins"),
+    ("Who picked what", "What did the family predict?"),
+    ("Reminders", "Remind us at half-time of the Emelec game"),
+    ("Time machine (demo)", "Fast-forward to 5 pm"),
+]
+
+
+def what_can_i_ask(ds: Dataset, store: Store) -> dict:
+    """Onboarding, last step (and "what can you do?"): example requests."""
+    followed = store.watchlist()
+    examples = [(k, v.replace("Emelec", followed[0]) if followed else v) for k, v in EXAMPLES]
+    return {"examples": [{"what": k, "say_this": v} for k, v in examples],
+            "say": ("You're all set" + (f", and the family now follows {' and '.join(followed)}" if followed else "")
+                    + "! You can ask me what to watch today, about any match, or start a family "
+                    "prediction like 'Dad thinks Real Madrid wins'. A few more ideas are on screen.")}
 
 
 def daily_briefing(ds: Dataset, store: Store) -> dict:
@@ -147,8 +170,9 @@ def daily_briefing(ds: Dataset, store: Store) -> dict:
     if not leagues and not followed:
         counts = {lg: sum(m.league == lg for m in ds.matches) for lg in all_leagues(ds)}
         return {"now": now.strftime("%H:%M"), "needs_setup": True, "available_leagues": counts,
-                "say": (f"Good morning! There are {len(ds.matches)} matches today across {len(counts)} leagues. "
-                        "Which leagues does the family watch? I'll remember it.")}
+                "say": ("Good morning! I'm your Match Night Copilot: I plan what to watch, follow your teams "
+                        f"and run a family prediction game. There are {len(ds.matches)} matches today across "
+                        f"{len(counts)} leagues. Which ones does the family watch? I'll remember it.")}
     mine = [m for m in household_matches(ds, store) if m.status(now) != "finished"]
     mine.sort(key=lambda m: m.kickoff)
     items = [_summary(m, now) for m in mine]

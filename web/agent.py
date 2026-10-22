@@ -63,6 +63,11 @@ Accuracy rules (they matter more than being chatty):
 - Do not bring up family predictions the user did not ask about (e.g. when just showing a match).
 - "Good morning" -> daily_briefing. If it asks which leagues they watch and the user names leagues
   (or says "only the Premier"), call set_leagues right away, then offer the plan.
+- First-time setup, one short step per turn: (1) daily_briefing greets and asks the leagues;
+  (2) set_leagues shows their teams and asks for a favourite; (3) when they name a team, follow_team,
+  or when they say none / skip it, then call what_can_i_ask to show what they can ask. Start that answer
+  by confirming the team ("Done, the family follows Emelec!") and keep the greeting's self-introduction. If they ask
+  to hear the teams, read a few from teams_playing_today. "What can you do / help" -> what_can_i_ask.
 - Choosing leagues is OPTIONAL: if the user asks something else instead, just answer it with every
   league, and never ask about leagues again in this conversation. "What matches are left / on today"
   -> get_matches, not daily_briefing.
@@ -150,6 +155,20 @@ def no_betting_words(text: str) -> str:
     return text
 
 
+def _answering_favourite_question(messages: list[dict]) -> bool:
+    """True when the last tool result in history was set_leagues asking for a favourite team: then a bare
+    team name ("Emelec") is the answer, and following it is what the user asked for."""
+    for msg in reversed(messages[:-1]):
+        for c in msg.get("content", []):
+            res = c.get("toolResult")
+            if res:
+                for b in res.get("content", []):
+                    if isinstance(b.get("json"), dict) and "favourite team" in str(b["json"].get("say", "")):
+                        return True
+                return False
+    return False
+
+
 class Agent:
     def __init__(self) -> None:
         token = os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
@@ -211,7 +230,8 @@ class Agent:
                     break
                 results = []
                 for call in calls:
-                    if call["name"] == "follow_team" and not FOLLOW_INTENT.search(text):
+                    if call["name"] == "follow_team" and not FOLLOW_INTENT.search(text) \
+                            and not _answering_favourite_question(messages):
                         results.append({"toolResult": {"toolUseId": call["toolUseId"], "status": "error", "content": [
                             {"text": "Not done: the user did not ask to follow a team. Do not mention following."}]}})
                         continue

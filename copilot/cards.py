@@ -403,3 +403,54 @@ def predictions_card(preds: list[dict], teams: dict, now: str, title: str = "Fam
     if len(preds) > len(rows):
         d.text((W / 2, H - 22), f"+ {len(preds) - len(rows)} more", font=_font(22), fill=MUTED, anchor="mm")
     return _png(img)
+
+
+def teams_card(leagues: list[str], teams: list[str], team_info: dict, followed: list[str]) -> bytes:
+    """Onboarding step 2: every team of the chosen leagues playing today, as badges to pick from."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), "Pick a favourite team", font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((48, 112), _fit(d, "Playing today in " + " · ".join(leagues), _font(26), W - 96), font=_font(26),
+           fill=MUTED, anchor="ls")
+    cols = 4
+    rows = max(1, -(-min(len(teams), 16) // cols))
+    tw, gap = (W - 96 - (cols - 1) * 20) // cols, 20
+    th = min(110, (H - 160 - (rows - 1) * 16) // rows)
+    for i, t in enumerate(teams[:16]):
+        r, c = divmod(i, cols)
+        x, y = 48 + c * (tw + gap), 150 + r * (th + 16)
+        on = t in followed
+        d.rounded_rectangle((x, y, x + tw, y + th), radius=18, fill=(12, 58, 82) if on else PANEL,
+                            outline=ACCENT if on else None, width=3)
+        rad = min(32, th // 2 - 12)
+        _badge(d, x + 18 + rad, y + th // 2, rad, team_info[t]["short"], team_info[t]["color"])
+        f_t, txt = _shrink(d, t, 26, True, tw - 2 * rad - 48, 16)
+        d.text((x + 2 * rad + 32, y + th // 2), txt, font=f_t, fill=TEXT, anchor="lm")
+    if len(teams) > 16:
+        d.text((W / 2, H - 20), f"+ {len(teams) - 16} more", font=_font(22), fill=MUTED, anchor="mm")
+    return _png(img)
+
+
+def help_card(examples: list[dict], followed: tuple[str, ...] = ()) -> bytes:
+    """Things you can ask: what it does + the exact sentence to say."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), "Things you can ask", font=_font(44, True), fill=TEXT, anchor="ls")
+    sub = "Just say it — or tap a suggestion below the screen."
+    if followed:
+        lead = "✓ Following " + " & ".join(followed) + "   "
+        d.text((48, 112), lead.replace("✓ ", ""), font=_font(26, True), fill=GOOD, anchor="ls")
+        d.text((48 + d.textlength(lead.replace("✓ ", ""), font=_font(26, True)), 112), sub, font=_font(26),
+               fill=MUTED, anchor="ls")
+    else:
+        d.text((48, 112), sub, font=_font(26), fill=MUTED, anchor="ls")
+    cols, gap = 2, 24
+    tw = (W - 96 - gap) // cols
+    for i, e in enumerate(examples[:6]):
+        r, c = divmod(i, cols)
+        x, y = 48 + c * (tw + gap), 150 + r * 180
+        d.rounded_rectangle((x, y, x + tw, y + 160), radius=22, fill=PANEL)
+        d.text((x + 28, y + 46), e["what"].upper(), font=_font(22, True), fill=ACCENT, anchor="lm")
+        f_q, txt = _shrink(d, f"“{e['say_this']}”", 32, True, tw - 56, 18)
+        d.text((x + 28, y + 104), txt, font=f_q, fill=TEXT, anchor="lm")
+    return _png(img)

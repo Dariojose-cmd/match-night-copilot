@@ -199,7 +199,7 @@ class TestQaPhone:
 class TestHouseholdLeagues:
     def test_first_morning_asks_which_leagues(self, env):
         out = core.daily_briefing(*env)
-        assert out["needs_setup"] and "Which leagues" in out["say"]
+        assert out["needs_setup"] and "Which ones does the family watch" in out["say"]
         assert sum(out["available_leagues"].values()) == len(env[0].matches)
 
     @pytest.mark.parametrize("said,league", [("Premier", "Premier League"), ("the English league", "Premier League"),
@@ -288,3 +288,27 @@ def test_a_predicted_match_always_shows_even_outside_the_leagues(env):
     out = core.advance_clock(ds, st, to="22:00")
     assert any(f["match"] == "Monterrey vs CF Pachuca" for f in out["finished"])
     assert out["finished"][0]["match"] == "Monterrey vs CF Pachuca"     # the household's own match comes first
+
+
+class TestOnboarding:
+    def test_leagues_then_favourite_team_then_examples(self, env):
+        from copilot import cards
+        ds, st = env
+        out = core.set_leagues(ds, st, ["Premier", "LigaPro"])
+        assert "favourite team" in out["say"] and "Emelec" in out["teams_playing_today"]
+        assert len(out["teams_playing_today"]) == 14
+        assert cards.teams_card(out["leagues"], out["teams_playing_today"], ds.teams, [])[:4] == b"\x89PNG"
+        core.follow_team(ds, st, "Emelec")
+        assert "favourite team" not in core.set_leagues(ds, st, ["Serie A"], mode="add")["say"]  # asked once
+        help_ = core.what_can_i_ask(ds, st)
+        assert any("Emelec" in e["say_this"] for e in help_["examples"])
+        assert cards.help_card(help_["examples"])[:4] == b"\x89PNG"
+
+    def test_a_bare_team_name_answers_the_favourite_question(self):
+        from web.agent import _answering_favourite_question
+        asked = [{"role": "user", "content": [{"toolResult": {"toolUseId": "1", "content": [
+                    {"json": {"say": "Does the family have a favourite team? ..."}}]}}]},
+                 {"role": "assistant", "content": [{"text": "Which team?"}]},
+                 {"role": "user", "content": [{"text": "Emelec"}]}]
+        assert _answering_favourite_question(asked)
+        assert not _answering_favourite_question([{"role": "user", "content": [{"text": "Emelec"}]}])

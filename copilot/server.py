@@ -121,10 +121,21 @@ def set_leagues(leagues: Optional[list[str]] = None, mode: Literal["only", "add"
     From then on matches, the plan and results show only those leagues plus followed teams.
     mode: only = replace, add, remove, all = show every league again. Remembered across sessions."""
     result = _run(core.set_leagues, leagues or [], mode=mode)
-    counts = {lg: sum(m.league == lg for m in ds.matches) for lg in core.all_leagues(ds)}
-    card = cards.leagues_card(counts, result["leagues"], "Your leagues",
-                              "Remembered across sessions. Say 'show all matches' any time to see the rest.")
+    if result["leagues"] and not store.watchlist():  # onboarding: show the teams to pick a favourite from
+        card = cards.teams_card(result["leagues"], result["teams_playing_today"], ds.teams, store.watchlist())
+    else:
+        counts = {lg: sum(m.league == lg for m in ds.matches) for lg in core.all_leagues(ds)}
+        card = cards.leagues_card(counts, result["leagues"], "Your leagues",
+                                  "Remembered across sessions. Say 'show all matches' any time to see the rest.")
     return [result, Image(data=card, format="png")]
+
+
+@mcp.tool(annotations=READ)
+def what_can_i_ask() -> list:
+    """"What can you do?" -- and the last onboarding step, right after the family picks (or skips) a
+    favourite team. Shows example requests on screen."""
+    result = _run(core.what_can_i_ask)
+    return [result, Image(data=cards.help_card(result["examples"], tuple(store.watchlist())), format="png")]
 
 
 @mcp.tool(annotations=WRITE)

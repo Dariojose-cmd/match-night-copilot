@@ -47,11 +47,11 @@ Match Night Copilot is a football companion for an Echo Show-style device:
 - **Guardrails in code, not only in the prompt**:
   - It only follows a team when the user's own words ask for it.
   - Failed tool turns are rolled back.
-  - Markdown is stripped from spoken replies, and betting words are filtered out in Spanish.
+  - Markdown is stripped from spoken replies, and betting words are filtered out in English and Spanish.
   - "Midnight" means the end of the matchday.
 - **Open source**: the probability core is [`fair-odds-audit`](https://github.com/Dariojose-cmd/fair-odds-audit) (MIT, CI on Python 3.9–3.13). It provides Shin de-vigging, price value (EV/CLV) and a calibration audit for any forecaster. The demo dataset's fair probabilities were computed with it, and the family league is audited with it at runtime.
 - **Demo data**: a real Saturday (18 Oct 2026), 23 matches in 7 leagues with their real kick-offs and final scores, so the time machine replays a real day.
-- **Quality**: 53 automated tests run through the real MCP protocol. On top of that, two QA rounds and hands-on testing from a phone; every reported issue was fixed.
+- **Quality**: 63 automated tests run through the real MCP protocol. On top of that, two QA rounds and hands-on testing from a phone; every reported issue was fixed.
 
 ## Challenges we ran into
 

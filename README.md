@@ -56,7 +56,7 @@ It also works **in Spanish**: an EN | ES switch makes the agent listen and answe
 - **It acts on its own.** Predictions settle themselves when matches end. Reminders fire with the half-time score. The plan ranks matches for this household. A finished matchday triggers the "who won?" question.
 - **It is built for a screen.** Fifteen tools return 1280×720 cards (Echo Show style), and the voice *complements* the card in one or two sentences instead of reading it out. Several cards in one turn become a carousel. Earcons give device-like feedback.
 - **It is honest about probabilities.** The market's fair chance (Shin de-vig) is always the headline and the model is only a second opinion. The family league is audited with the open-source `fair-odds-audit`, which reports right picks vs. the market's expectation, calibration ("over-confident" / "well calibrated") and the Brier score.
-- **It has guardrails in code, not just in the prompt.** It never follows a team unless the user asked. It never mentions a prediction the server rejected. Spoken replies are stripped of markdown, and betting vocabulary is filtered out in Spanish.
+- **It has guardrails in code, not just in the prompt.** It never follows a team unless the user asked. It never mentions a prediction the server rejected. Spoken replies are stripped of markdown, and betting vocabulary is filtered out in English and Spanish.
 
 ---
 
@@ -106,7 +106,7 @@ Requirements: Python 3.10+. For the voice demo you also need a Bedrock API key w
 git clone <this repo> && cd match-night-copilot
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[test]"
-python -m pytest                 # 53 tests, no network or keys needed
+python -m pytest                 # 63 tests, no network or keys needed
 
 # 1) the MCP server: any MCP client can use it
 python -m copilot.server         # http://127.0.0.1:8765/mcp

@@ -21,6 +21,7 @@ ACCENT = (56, 189, 248)
 GOOD = (34, 197, 94)
 BAD = (239, 68, 68)
 TRACK = (51, 65, 85)
+GOLD = (250, 204, 21)
 FONTS = Path(__file__).resolve().parent / "assets"
 
 
@@ -168,7 +169,8 @@ def results_card(finished: list[dict], settled: list[dict], teams: dict, now: st
     return _png(img)
 
 
-def scoreboard_card(board: list[dict], title: str = "Family prediction league") -> bytes:
+def scoreboard_card(board: list[dict], title: str = "Family prediction league",
+                    champions: tuple[str, ...] = ()) -> bytes:
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
@@ -177,14 +179,22 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league") 
     heads = (("Member", 80, "ls"), ("Right", 560, "rs"), ("Market expected", 860, "rs"), ("Beat market by", 1200, "rs"))
     for text, x, anchor in heads:
         d.text((x, 180), text, font=_font(24, True), fill=MUTED, anchor=anchor)
+    if champions:
+        _trophy(d, W - 120, 78)
     if not board:
         d.text((W / 2, 400), "No predictions yet", font=_font(40, True), fill=MUTED, anchor="mm")
     for i, b in enumerate(board[:6]):
         y = 220 + i * 78
-        d.rounded_rectangle((48, y, W - 48, y + 64), radius=18, fill=PANEL)
+        champ = b["member"] in champions
+        d.rounded_rectangle((48, y, W - 48, y + 64), radius=18, fill=(66, 52, 10) if champ else PANEL,
+                            outline=GOLD if champ else None, width=3)
         cy = y + 32
         medal = f"{i + 1}."
-        d.text((80, cy), f"{medal}  {b['member']}", font=_font(32, True), fill=TEXT, anchor="lm")
+        d.text((80, cy), f"{medal}  {b['member']}", font=_font(32, True), fill=GOLD if champ else TEXT, anchor="lm")
+        if champ:
+            nw = d.textlength(f"{medal}  {b['member']}", font=_font(32, True))
+            d.rounded_rectangle((100 + nw, cy - 16, 100 + nw + 150, cy + 16), radius=16, fill=GOLD)
+            d.text((100 + nw + 75, cy), "CHAMPION", font=_font(18, True), fill=BG, anchor="mm")
         d.text((560, cy), f"{b['correct']}/{b['settled']}", font=_font(32, True), fill=TEXT, anchor="rm")
         d.text((860, cy), f"{b['expected_by_market']:.1f}", font=_font(30), fill=MUTED, anchor="rm")
         edge = b["picks_above_market_expectation"]
@@ -292,4 +302,45 @@ def watchlist_card(entries: list[dict], teams: dict, now: str) -> bytes:
         d.text((190, y + 88), _fit(d, sub, _font(24), 760), font=_font(24), fill=MUTED, anchor="lm")
         if g:
             _status_tag(d, W - 80, y + 61, g)
+    return _png(img)
+
+
+def _trophy(d: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
+    """A simple gold cup drawn with shapes (Pillow has no colour emoji)."""
+    d.pieslice((cx - 44, cy - 70, cx + 44, cy + 20), 0, 180, fill=GOLD)
+    d.rectangle((cx - 44, cy - 50, cx + 44, cy - 25), fill=GOLD)
+    for side in (-1, 1):
+        x = cx + side * 50
+        d.arc((x - 18, cy - 50, x + 18, cy - 10), 270 if side > 0 else 90, 90 if side > 0 else 270, fill=GOLD, width=7)
+    d.rectangle((cx - 7, cy + 18, cx + 7, cy + 40), fill=GOLD)
+    d.rounded_rectangle((cx - 32, cy + 38, cx + 32, cy + 54), radius=5, fill=GOLD)
+
+
+def reminders_card(reminders: list[str], ds, now: str) -> bytes:
+    """Only reminders fired (e.g. "Half-time in Paris FC vs Rennes: 2-1"): show them big."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), "Reminder", font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
+    rows = reminders[:3]
+    h = (H - 140) // max(1, len(rows)) - 20
+    for i, text in enumerate(rows):
+        y = 110 + i * (h + 20)
+        d.rounded_rectangle((48, y, W - 48, y + h), radius=24, fill=PANEL)
+        label, _, score = text.partition(": ")
+        m = next((m for m in ds.matches if m.label() in label), None)
+        cy = y + h // 2
+        if m is not None:
+            heading = label.replace(m.label(), "").replace(" in ", "").strip() or "Heads up"
+            r = min(70, h // 3)
+            _badge(d, 300, cy, r, ds.teams[m.home]["short"], ds.teams[m.home]["color"])
+            _badge(d, W - 300, cy, r, ds.teams[m.away]["short"], ds.teams[m.away]["color"])
+            d.text((W / 2, cy - h // 4), heading.upper(), font=_font(28, True), fill=ACCENT, anchor="mm")
+            mid = score.replace("-", " - ") if score else "vs"
+            d.text((W / 2, cy + 6), mid, font=_font(min(96, h // 3), True), fill=TEXT, anchor="mm")
+            f_m, txt = _shrink(d, m.label(), 30, True, 700, 18)
+            d.text((W / 2, cy + h // 4 + 10), txt, font=f_m, fill=MUTED, anchor="mm")
+        else:
+            f_t, txt = _shrink(d, text, 40, True, W - 160, 20)
+            d.text((W / 2, cy), txt, font=f_t, fill=TEXT, anchor="mm")
     return _png(img)

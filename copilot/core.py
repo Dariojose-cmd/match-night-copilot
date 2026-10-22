@@ -79,9 +79,12 @@ def _kickoff(ds: Dataset, item: dict) -> datetime:
     return ds.find_match(item["id"]).kickoff
 
 
-def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: Optional[str] = None) -> dict:
+def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: Optional[str] = None,
+                 status: Optional[str] = None) -> dict:
     now = now_of(ds, store)
     ms = ds.matches
+    if status:
+        ms = [m for m in ms if m.status(now) == status]
     if team:
         t = ds.find_team(team)
         if t is None:
@@ -249,6 +252,11 @@ def family_scoreboard(ds: Dataset, store: Store, member: Optional[str] = None) -
             "brier": round(own.brier, 3) if own.n else None,
         })
     board.sort(key=lambda b: (-b["picks_above_market_expectation"], -b["correct"]))
+    complete = matchday_complete(ds, store) and not any(b["pending"] for b in board)
+    champions = []
+    if complete and board and board[0]["settled"]:
+        key = (board[0]["picks_above_market_expectation"], board[0]["correct"])
+        champions = [b["member"] for b in board if (b["picks_above_market_expectation"], b["correct"]) == key]
     if not board:
         say = "No family predictions yet. Try: 'Dad thinks Real Madrid wins'."
     else:
@@ -258,7 +266,15 @@ def family_scoreboard(ds: Dataset, store: Store, member: Optional[str] = None) -
                f"(a count of picks, not a percentage).")
         if newly:
             say = f"{len(newly)} prediction(s) just settled. " + say
-    return {"just_settled": newly, "scoreboard": board, "say": say}
+        if champions:
+            say = (f"Final standings: {' and '.join(champions)} "
+                   f"{'are the family champions' if len(champions) > 1 else 'is the family champion'}! " + say)
+    return {"just_settled": newly, "scoreboard": board, "final": complete, "champions": champions, "say": say}
+
+
+def matchday_complete(ds: Dataset, store: Store) -> bool:
+    now = now_of(ds, store)
+    return all(m.status(now) == "finished" for m in ds.matches)
 
 
 def set_reminder(ds: Dataset, store: Store, match: str, kind: str = "kickoff", minutes_before: int = 15) -> dict:
@@ -290,6 +306,8 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
     now = now_of(ds, store)
     if to:
         hh, mm = (int(x) for x in to.split(":"))
+        if hh >= 24 or (hh < 6 and hh < now.hour):  # "midnight" / "1 am": the end of this matchday
+            hh, mm = 23, 59
         new = now.replace(hour=hh, minute=mm)
     else:
         new = now + timedelta(minutes=minutes or 60)
@@ -313,9 +331,13 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
         parts.append(f"{len(settled)} family prediction(s) settled.")
     elif finished:
         parts.append("No family prediction was on these matches.")
+    complete = matchday_complete(ds, store)
+    if complete and finished and store.predictions():
+        parts.append("That was the last match of the day. Want to see who won the family league?")
     # Only these members may be mentioned: a prediction the tool rejected earlier does not exist.
     return {"now": new.strftime("%H:%M"), "reminders": reminders, "finished": finished, "settled": settled,
             "members_with_settled_predictions": sorted({s["member"] for s in settled}),
+            "matchday_complete": complete,
             "say": " ".join(parts)}
 
 

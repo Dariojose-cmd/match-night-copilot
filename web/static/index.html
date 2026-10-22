@@ -29,6 +29,14 @@
   .answer { font-size:34px; font-weight:600; line-height:1.3; justify-content:center; overflow:hidden; }
   .answer .txt { max-width:100%; }
   .answer small { display:block; margin-top:14px; color:var(--muted); font-size:.5em; font-weight:400; }
+  canvas.confetti { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  .champ { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.6); z-index:6; opacity:0;
+           background:linear-gradient(135deg,#facc15,#f59e0b); color:#1a1200; border-radius:22px; padding:3% 6%;
+           font-weight:800; font-size:clamp(18px,4vw,44px); text-align:center; box-shadow:0 20px 60px #000a;
+           animation:crown 4.8s ease forwards; white-space:nowrap; }
+  .champ small { display:block; font-size:.45em; font-weight:700; letter-spacing:3px; }
+  @keyframes crown { 10% { opacity:1; transform:translate(-50%,-50%) scale(1.08) } 18% { transform:translate(-50%,-50%) scale(1) }
+                     80% { opacity:1 } 100% { opacity:0; transform:translate(-50%,-50%) scale(1) } }
   .caption { margin-top:12px; padding:12px 18px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47; min-height:64px; }
   .caption .you { color:var(--muted); font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:21px; }
   .caption .said { font-size:clamp(17px,2.2vw,22px); line-height:1.35; max-height:5.4em; overflow:auto; min-height:1.35em; }
@@ -162,6 +170,25 @@ function showIdle() {
   v.innerHTML = `<div class="time" id="clock">${$("pill").textContent}</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div>`;
   screen.appendChild(v);
 }
+function celebrate(names) {    // family league final: the champion gets confetti and a crown on screen
+  screen.querySelectorAll("canvas.confetti, .champ").forEach(n => n.remove());
+  const cv = document.createElement("canvas"); cv.className = "confetti"; screen.appendChild(cv);
+  const b = document.createElement("div"); b.className = "champ";
+  b.innerHTML = `<small>FAMILY CHAMPION${names.length > 1 ? "S" : ""}</small>🏆 ${names.map(escapeHtml).join(" & ")}`;
+  screen.appendChild(b);
+  const ctx = cv.getContext("2d"); const W = cv.width = screen.clientWidth, H = cv.height = screen.clientHeight;
+  const colors = ["#facc15","#22c55e","#38bdf8","#f472b6","#f97316","#ffffff"];
+  const bits = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: -Math.random() * H, w: 5 + Math.random() * 6,
+    h: 8 + Math.random() * 8, vy: 1.5 + Math.random() * 3, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -.2 + Math.random() * .4,
+    c: colors[Math.floor(Math.random() * colors.length)] }));
+  const t0 = performance.now();
+  (function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of bits) { p.y += p.vy; p.x += p.vx; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
+    if (t - t0 < 5000) requestAnimationFrame(frame); else { cv.remove(); b.remove(); }
+  })(t0);
+}
 function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function speak(text) {
   return new Promise(res => {
@@ -230,6 +257,7 @@ async function send(text) {
           const d = running.shift();
           if (d) { d.className = "call " + (ev.error ? "err" : "ok"); d.querySelector(".ms").textContent = `${ev.ms} ms`; }
           if (ev.image) { showCard(ev.image); shownImage = true; }
+          if (ev.champions) celebrate(ev.champions);
           if (ev.name === "advance_clock" || ev.name === "reset_demo") refreshClock();   // clock in sync right away
         } else if (ev.type === "done") done = ev;
       }

@@ -58,6 +58,10 @@ Accuracy rules (they matter more than being chatty):
 - After advance_clock, mention a family member ONLY if listed in members_with_settled_predictions;
   if that list is empty, say no family prediction was on those matches -- never guess who "missed".
 - Do not bring up family predictions the user did not ask about (e.g. when just showing a match).
+- For "show me the results / scores", call get_matches(status="finished"): the card shows them, so
+  just say how many finished and one highlight -- never read a long list of scores aloud.
+- When advance_clock says matchday_complete and asks about the family league, ask that question;
+  if the user says yes, call family_scoreboard and crown the champion(s) with real enthusiasm.
 - Do not invent a confidence: only say "X percent sure" if the user said it.
 - picks_above_market_expectation is a number of picks (e.g. +0.8 picks), never a percentage.
 - When a message asks several things, answer each of them (briefly).
@@ -163,9 +167,12 @@ class Agent:
                     r = await mcp.call_tool(call["name"], call.get("input") or {})
                     blocks, images = _content_to_result(r.content)
                     turn.images += images
+                    champions = next((b["json"].get("champions") for b in blocks
+                                      if isinstance(b.get("json"), dict) and b["json"].get("champions")), None)
                     await emit({"type": "tool_end", "name": call["name"], "error": bool(r.is_error),
                                 "ms": round((time.perf_counter() - started) * 1000),
-                                **({"image": images[-1]} if images else {})})
+                                **({"image": images[-1]} if images else {}),
+                                **({"champions": champions} if champions else {})})
                     turn.tools.append({"name": call["name"], "input": call.get("input") or {},
                                        "error": bool(r.is_error)})
                     results.append({"toolResult": {"toolUseId": call["toolUseId"], "content": blocks,

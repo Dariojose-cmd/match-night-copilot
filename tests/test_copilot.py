@@ -168,3 +168,27 @@ class TestQaV2:
                     cards.watchlist_card(core.watchlist_view(ds, st), ds.teams, "07:30"),
                     cards.watchlist_card([], ds.teams, "07:30")):
             assert png[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+class TestQaPhone:
+    def test_results_filter_and_champion_at_the_end(self, env):
+        ds, st = env
+        core.make_prediction(ds, st, "maria", "Juventus", "Lazio")      # 0-3: right
+        core.make_prediction(ds, st, "dad", "Real Madrid", "Sevilla")   # 4-1: wrong
+        core.advance_clock(ds, st, to="19:00")
+        done = core.list_matches(ds, st, status="finished")["matches"]
+        assert done and all(m["status"] == "finished" for m in done)
+        assert core.family_scoreboard(ds, st)["champions"] == []          # Monterrey still to play
+        out = core.advance_clock(ds, st, to="00:00")                       # "fast-forward to midnight"
+        assert out["now"] == "23:59" and out["matchday_complete"] and "family league" in out["say"]
+        board = core.family_scoreboard(ds, st)
+        assert board["final"] and board["champions"] == ["Maria"]
+
+    def test_reminder_alone_gets_its_own_card(self, env):
+        from copilot import cards
+        ds, st = env
+        at = core.set_reminder(ds, st, "Emelec", "halftime")["at"]          # 14:47
+        core.advance_clock(ds, st, to="14:45")
+        out = core.advance_clock(ds, st, minutes=2)                         # the phone test: "fast forward 2 minutes"
+        assert at == "14:47" and out["reminders"] and not out["finished"] and not out["settled"]
+        assert cards.reminders_card(out["reminders"], ds, out["now"])[:4] == b"\x89PNG"

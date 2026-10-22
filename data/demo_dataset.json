@@ -3447,7 +3447,7 @@
     "away": 0.199,
     "over_2_5": 0.591
    },
-   "result": null
+   "result": {"home": 2, "away": 1, "ht_home": 2, "ht_away": 0}
   }
  ]
 }

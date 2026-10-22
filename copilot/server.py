@@ -60,12 +60,15 @@ def _run(fn, *args, **kwargs):
 
 
 @mcp.tool(annotations=READ)
-def get_matches(team: Optional[str] = None, league: Optional[str] = None) -> list:
+def get_matches(team: Optional[str] = None, league: Optional[str] = None,
+                status: Optional[Literal["upcoming", "live", "finished"]] = None) -> list:
     """Today's matches with kick-off time and status (upcoming / live / finished + score).
-    Optionally filter by team name (e.g. "Madrid", "Emelec") or league (e.g. "Premier").
-    Returns a compact list card for the screen."""
-    result = _run(core.list_matches, team=team, league=league)
-    title = f"{league.title()} matches" if league else ("Today's matches" if not team else "Matches")
+    Optionally filter by team name (e.g. "Madrid", "Emelec"), league (e.g. "Premier") or status
+    ("finished" for "show me the results"). Returns a compact list card for the screen -- prefer it
+    over reading many scores aloud."""
+    result = _run(core.list_matches, team=team, league=league, status=status)
+    title = {"finished": "Full-time scores", "live": "Live now", "upcoming": "Still to come"}.get(status or "", "")
+    title = title or (f"{league.title()} matches" if league else ("Today's matches" if not team else "Matches"))
     return [result, Image(data=cards.matches_card(result["matches"], ds.teams, result["now"], title), format="png")]
 
 
@@ -121,7 +124,11 @@ def family_scoreboard(member: Optional[str] = None) -> list:
     """Settle finished predictions and show the family league: right picks, what the market
     expected for those picks (who really beats the odds) and each member's calibration."""
     result = _run(core.family_scoreboard, member=member)
-    return [result, Image(data=cards.scoreboard_card(result["scoreboard"]), format="png")]
+    if result["champions"]:
+        card = cards.scoreboard_card(result["scoreboard"], "Final standings", champions=tuple(result["champions"]))
+    else:
+        card = cards.scoreboard_card(result["scoreboard"])
+    return [result, Image(data=card, format="png")]
 
 
 @mcp.tool(annotations=WRITE)
@@ -138,6 +145,8 @@ def advance_clock(minutes: Optional[int] = None, to: Optional[str] = None) -> li
     result = _run(core.advance_clock, minutes=minutes, to=to)
     if not result["finished"] and not result["settled"] and not result["reminders"]:
         return [result]
+    if not result["finished"] and not result["settled"]:  # only a reminder fired: show it big
+        return [result, Image(data=cards.reminders_card(result["reminders"], ds, result["now"]), format="png")]
     card = cards.results_card(result["finished"], result["settled"], ds.teams, result["now"],
                               tuple(result["reminders"]))
     return [result, Image(data=card, format="png")]

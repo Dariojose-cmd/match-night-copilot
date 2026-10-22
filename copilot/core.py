@@ -1,0 +1,279 @@
+"""What the assistant can do, independent of the MCP transport.
+
+Every function takes the dataset, the household store and "now" (the demo
+clock), and returns plain dicts that read well to an LLM and to a person:
+each result carries a short ``say`` sentence written for voice.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Optional
+
+from fairodds import Forecast, audit
+
+from copilot.data import MATCH_LENGTH, Dataset, Match
+from copilot.model import predict
+from copilot.store import Store
+
+PICKS = ("home", "draw", "away", "over_2_5", "under_2_5")
+_PICK_TEXT = {"home": "{home} win", "draw": "a draw", "away": "{away} win",
+              "over_2_5": "over 2.5 goals", "under_2_5": "under 2.5 goals"}
+REMINDER_KINDS = ("kickoff", "halftime", "result")
+DISAGREEMENT = 0.07  # model vs market gap worth mentioning
+
+
+class CopilotError(ValueError):
+    """A request the assistant cannot fulfil (unknown match, match already started...)."""
+
+
+def _pct(p: float) -> str:
+    return f"{p * 100:.0f}%"
+
+
+def now_of(ds: Dataset, store: Store) -> datetime:
+    return store.get_now() or ds.default_now()
+
+
+def _match(ds: Dataset, query: str) -> Match:
+    m = ds.find_match(query)
+    if m is None:
+        raise CopilotError(f"I couldn't find a match for '{query}' on the demo matchday.")
+    return m
+
+
+def pick_text(m: Match, pick: str) -> str:
+    return _PICK_TEXT[pick].format(home=m.home, away=m.away)
+
+
+def market_probability(m: Match, pick: str) -> float:
+    f = m.market_fair
+    if pick == "under_2_5":
+        return 1 - f["over_2_5"]
+    return f[pick]
+
+
+def pick_won(m: Match, pick: str) -> bool:
+    h, a = m.result["home"], m.result["away"]
+    return {"home": h > a, "draw": h == a, "away": h < a, "over_2_5": h + a > 2, "under_2_5": h + a < 3}[pick]
+
+
+def _summary(m: Match, now: datetime) -> dict:
+    status = m.status(now)
+    out = {"id": m.id, "match": m.label(), "league": m.league, "kickoff": m.kickoff.strftime("%H:%M"),
+           "status": status}
+    if status == "finished":
+        out["score"] = f"{m.result['home']}-{m.result['away']}"
+    return out
+
+
+# --- reading -----------------------------------------------------------------
+
+def list_matches(ds: Dataset, store: Store, team: Optional[str] = None, league: Optional[str] = None) -> dict:
+    now = now_of(ds, store)
+    ms = ds.matches
+    if team:
+        t = ds.find_team(team)
+        if t is None:
+            raise CopilotError(f"I don't know a team called '{team}' on this matchday.")
+        ms = [m for m in ms if t in (m.home, m.away)]
+    if league:
+        ms = [m for m in ms if league.lower() in m.league.lower()]
+    items = [_summary(m, now) for m in ms]
+    upcoming = [i for i in items if i["status"] == "upcoming"]
+    say = (f"There are {len(items)} matches" + (f", {len(upcoming)} still to start" if upcoming else "")
+           + (f". Next up: {upcoming[0]['match']} at {upcoming[0]['kickoff']}." if upcoming else "."))
+    return {"now": now.strftime("%H:%M"), "matches": items, "say": say}
+
+
+def match_insight(ds: Dataset, store: Store, query: str) -> dict:
+    m = _match(ds, query)
+    now = now_of(ds, store)
+    p = predict(ds.league_ratings(m.league_id), m.home, m.away)
+    f = m.market_fair
+    favourite = max(("home", "draw", "away"), key=lambda k: f[k])
+    model = {"home": p.home, "draw": p.draw, "away": p.away}
+    gaps = {k: model[k] - f[k] for k in model}
+    biggest = max(gaps, key=lambda k: abs(gaps[k]))
+    form = {t: _form(ds, t) for t in (m.home, m.away)}
+
+    say = (f"The market makes it {pick_text(m, favourite)} at {_pct(f[favourite])}"
+           + (f"; draw {_pct(f['draw'])}" if favourite != "draw" else "")
+           + f". Expected goals {p.xg_home} to {p.xg_away}, over 2.5 goals {_pct(f.get('over_2_5', p.over_2_5))}.")
+    if abs(gaps[biggest]) >= DISAGREEMENT:
+        say += (f" Our model is {'more' if gaps[biggest] > 0 else 'less'} keen on {pick_text(m, biggest)} "
+                f"({_pct(model[biggest])}) -- but the market is usually the sharper of the two.")
+    out = {
+        **_summary(m, now), "venue": m.venue,
+        "market_fair_probability": {k: round(v, 3) for k, v in f.items()},
+        "model": {"home": round(p.home, 3), "draw": round(p.draw, 3), "away": round(p.away, 3),
+                  "over_2_5": round(p.over_2_5, 3), "both_teams_score": round(p.btts, 3),
+                  "expected_goals": [p.xg_home, p.xg_away],
+                  "most_likely_scores": [{"score": s, "probability": round(q, 3)} for s, q in p.top_scores]},
+        "recent_form": form,
+        "say": say,
+    }
+    return out
+
+
+def _form(ds: Dataset, team: str) -> dict:
+    recent = ds.teams[team]["recent"]
+    letters = "".join("W" if r["gf"] > r["gc"] else "D" if r["gf"] == r["gc"] else "L" for r in recent)
+    xgs = [r["xg"] for r in recent if r.get("xg") is not None]
+    return {"last_5": letters, "goals_for": sum(r["gf"] for r in recent), "goals_against": sum(r["gc"] for r in recent),
+            "avg_xg": round(sum(xgs) / len(xgs), 2) if xgs else None}
+
+
+def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
+    """Agentic helper: pick tonight's must-watch matches for this household --
+    followed teams first, then the most balanced and goal-rich games still to start."""
+    now = now_of(ds, store)
+    followed = set(store.watchlist())
+    scored = []
+    for m in ds.matches:
+        if m.status(now) != "upcoming":
+            continue
+        f = m.market_fair
+        balance = 1 - abs(f["home"] - f["away"])
+        goals = f.get("over_2_5", 0.5)
+        follows = [t for t in (m.home, m.away) if t in followed]
+        score = (10 if follows else 0) + balance + goals
+        reasons = ([f"you follow {' and '.join(follows)}"] if follows else []) \
+            + (["evenly matched"] if balance > 0.85 else []) + (["goals expected"] if goals > 0.58 else [])
+        scored.append((score, m, reasons or ["a solid game"]))
+    scored.sort(key=lambda s: -s[0])
+    picks = [{**_summary(m, now), "why": ", ".join(r)} for _, m, r in scored[:max_matches]]
+    if not picks:
+        return {"plan": [], "say": "Nothing left to start on this matchday."}
+    say = "Tonight I'd watch: " + "; ".join(f"{p['match']} at {p['kickoff']} ({p['why']})" for p in picks) + "."
+    return {"plan": picks, "say": say}
+
+
+# --- household memory ----------------------------------------------------------
+
+def follow_team(ds: Dataset, store: Store, team: str, follow: bool = True) -> dict:
+    t = ds.find_team(team)
+    if t is None:
+        raise CopilotError(f"I don't know a team called '{team}'.")
+    changed = store.watch(t, now_of(ds, store)) if follow else store.unwatch(t)
+    verb = "following" if follow else "no longer following"
+    return {"team": t, "changed": changed, "watchlist": store.watchlist(),
+            "say": f"Done, the family is {verb} {t}." if changed else f"Nothing to change for {t}."}
+
+
+def make_prediction(ds: Dataset, store: Store, member: str, match: str, pick: str,
+                    confidence: Optional[float] = None) -> dict:
+    m = _match(ds, match)
+    now = now_of(ds, store)
+    if pick not in PICKS:
+        raise CopilotError(f"pick must be one of {', '.join(PICKS)}")
+    if m.status(now) != "upcoming":
+        raise CopilotError(f"{m.label()} has already started -- predictions close at kick-off.")
+    market = market_probability(m, pick)
+    conf = market if confidence is None else confidence
+    if not 0.01 <= conf <= 0.99:
+        raise CopilotError("confidence must be between 1% and 99%")
+    member = member.strip().title()
+    store.add_prediction(member, m.id, pick, conf, market, now)
+    return {"member": member, "match": m.label(), "pick": pick_text(m, pick), "confidence": round(conf, 2),
+            "market_probability": round(market, 3),
+            "say": f"Saved: {member} says {pick_text(m, pick)} with {_pct(conf)} confidence. "
+                   f"The market gives it {_pct(market)}. I'll settle it after the final whistle."}
+
+
+def settle_predictions(ds: Dataset, store: Store) -> list[dict]:
+    now = now_of(ds, store)
+    settled = []
+    for row in store.predictions():
+        if row["outcome"] is not None:
+            continue
+        m = ds.find_match(row["match_id"])
+        if m is not None and m.status(now) == "finished":
+            won = pick_won(m, row["pick"])
+            store.settle(row["id"], won)
+            settled.append({"member": row["member"], "match": m.label(), "pick": pick_text(m, row["pick"]),
+                            "score": f"{m.result['home']}-{m.result['away']}", "correct": won})
+    return settled
+
+
+def family_scoreboard(ds: Dataset, store: Store, member: Optional[str] = None) -> dict:
+    """Settles what can be settled, then audits each member: hit rate vs their own
+    confidence (calibration) and vs what the market expected (skill)."""
+    newly = settle_predictions(ds, store)
+    rows = store.predictions(member)
+    by_member: dict[str, list] = {}
+    for r in rows:
+        by_member.setdefault(r["member"], []).append(r)
+    board = []
+    for name, rs in by_member.items():
+        own = audit(Forecast(r["confidence"], None if r["outcome"] is None else bool(r["outcome"])) for r in rs)
+        vs_market = audit(Forecast(r["market_probability"], None if r["outcome"] is None else bool(r["outcome"]))
+                          for r in rs)
+        board.append({
+            "member": name, "settled": own.n, "pending": own.voids, "correct": own.hits,
+            "expected_by_market": round(vs_market.expected_hits, 2),
+            "beat_the_market_by": round(own.hits - vs_market.expected_hits, 2),
+            "calibration": ("well calibrated" if abs(own.z_score) < 2 else
+                            "overconfident" if own.z_score < 0 else "underconfident") if own.n else "no results yet",
+            "brier": round(own.brier, 3) if own.n else None,
+        })
+    board.sort(key=lambda b: (-b["beat_the_market_by"], -b["correct"]))
+    if not board:
+        say = "No family predictions yet. Try: 'Dad thinks Real Madrid wins'."
+    else:
+        top = board[0]
+        say = (f"{top['member']} leads: {top['correct']} right out of {top['settled']}, "
+               f"{top['beat_the_market_by']:+.1f} versus what the market expected.")
+        if newly:
+            say = f"{len(newly)} prediction(s) just settled. " + say
+    return {"just_settled": newly, "scoreboard": board, "say": say}
+
+
+def set_reminder(ds: Dataset, store: Store, match: str, kind: str = "kickoff", minutes_before: int = 15) -> dict:
+    m = _match(ds, match)
+    if kind not in REMINDER_KINDS:
+        raise CopilotError(f"kind must be one of {', '.join(REMINDER_KINDS)}")
+    at = {"kickoff": m.kickoff - timedelta(minutes=minutes_before),
+          "halftime": m.kickoff + timedelta(minutes=47),
+          "result": m.kickoff + MATCH_LENGTH}[kind]
+    note = {"kickoff": f"{m.label()} kicks off in {minutes_before} minutes",
+            "halftime": f"Half-time in {m.label()}", "result": f"Full time in {m.label()}"}[kind]
+    store.add_reminder(m.id, at, note)
+    return {"match": m.label(), "kind": kind, "at": at.strftime("%H:%M"),
+            "say": f"OK, I'll remind you at {at:%H:%M}: {note[0].lower() + note[1:]}."}
+
+
+def _reminder_text(ds: Dataset, row) -> str:
+    m = ds.find_match(row["match_id"])
+    if m is not None and "Half-time" in row["note"] and m.result:
+        return f"{row['note']}: {m.result['ht_home']}-{m.result['ht_away']}"
+    if m is not None and "Full time" in row["note"] and m.result:
+        return f"{row['note']}: {m.result['home']}-{m.result['away']}"
+    return row["note"]
+
+
+def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: Optional[str] = None) -> dict:
+    """Demo control: move the clock forward ("fast-forward to 16:00") and report
+    everything that happened: reminders due, matches finished, predictions settled."""
+    now = now_of(ds, store)
+    if to:
+        hh, mm = (int(x) for x in to.split(":"))
+        new = now.replace(hour=hh, minute=mm)
+    else:
+        new = now + timedelta(minutes=minutes or 60)
+    if new < now:
+        raise CopilotError("The demo clock only moves forward (use reset_demo to start over).")
+    store.set_now(new)
+    finished = [_summary(m, new) for m in ds.matches
+                if m.status(now) != "finished" and m.status(new) == "finished"]
+    reminders = [_reminder_text(ds, r) for r in store.due_reminders(new)]
+    settled = settle_predictions(ds, store)
+    parts = [f"It's now {new:%H:%M}."]
+    parts += [r if r.endswith(".") else r + "." for r in reminders]
+    if finished:
+        parts.append("Full time: " + "; ".join(f"{f['match']} {f['score']}" for f in finished[:4])
+                     + (f" and {len(finished) - 4} more" if len(finished) > 4 else "") + ".")
+    if settled:
+        parts.append(f"{len(settled)} family prediction(s) settled.")
+    return {"now": new.strftime("%H:%M"), "reminders": reminders, "finished": finished, "settled": settled,
+            "say": " ".join(parts)}

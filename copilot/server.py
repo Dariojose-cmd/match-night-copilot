@@ -1,0 +1,146 @@
+"""Match Night Copilot -- self-hosted MCP server (Streamable HTTP).
+
+Run:  python -m copilot.server            -> http://127.0.0.1:8765/mcp
+
+Tools are grouped in three kinds:
+  read     -- matches, fair chances + model insight, a visual match card
+  remember -- family watchlist, family predictions, reminders (persist across sessions)
+  act      -- plan the night, settle & audit predictions, fast-forward the demo clock
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal, Optional
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+from copilot import cards, core
+from copilot.data import Dataset
+from copilot.store import Store
+
+STORE_PATH = Path(os.environ.get("COPILOT_DB", Path(__file__).resolve().parent.parent / "data" / "household.db"))
+
+INSTRUCTIONS = """\
+You are Match Night Copilot, a football companion for a household's living room.
+Speak like a friendly sports analyst, short and clear (answers are read aloud).
+- Probabilities: always lead with the MARKET's fair chance (bookmaker margin removed);
+  mention the model only as a second opinion. Never present them as betting advice.
+- Use plan_match_night for "what should we watch", get_match_insight for one match,
+  get_match_card when the user wants to SEE it (screen devices).
+- Family memory: follow_team, predict (who, match, pick, optional confidence), family_scoreboard.
+  Predictions close at kick-off and settle automatically after full time.
+- set_reminder for kick-off / half-time / full-time alerts.
+- advance_clock is the demo time machine ("fast-forward to 5 pm").
+Each tool result includes a `say` field: a ready-to-speak sentence you may reuse.
+"""
+
+ds = Dataset()
+store = Store(STORE_PATH)
+mcp = MCPServer(
+    "match-night-copilot",
+    title="Match Night Copilot",
+    description="Football companion for the living room: fair chances, family predictions with memory, "
+                "auto-settlement and calibration audits, reminders and visual match cards.",
+    instructions=INSTRUCTIONS,
+    version="0.1.0",
+)
+READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return fn(ds, store, *args, **kwargs)
+    except core.CopilotError as e:
+        raise ToolError(str(e)) from e
+
+
+@mcp.tool(annotations=READ)
+def get_matches(team: Optional[str] = None, league: Optional[str] = None) -> dict:
+    """Today's matches with kick-off time and status (upcoming / live / finished + score).
+    Optionally filter by team name (e.g. "Madrid", "Emelec") or league (e.g. "Premier")."""
+    return _run(core.list_matches, team=team, league=league)
+
+
+@mcp.tool(annotations=READ)
+def get_match_insight(match: str) -> dict:
+    """Fair chances for one match (market, margin removed) next to our Poisson model:
+    home/draw/away, over 2.5 goals, expected goals, likely scores and both teams' recent form.
+    `match` can be one team ("Real Madrid") or both ("Leeds vs Man United")."""
+    return _run(core.match_insight, match)
+
+
+@mcp.tool(annotations=READ)
+def get_match_card(match: str) -> list:
+    """A 1280x720 visual card of the match for screen devices (Echo Show style)."""
+    insight = _run(core.match_insight, match)
+    home, away = insight["match"].split(" vs ")
+    followed = [t for t in (home, away) if t in store.watchlist()]
+    note = f"You follow {' and '.join(followed)}" if followed else ""
+    return [insight["say"], Image(data=cards.match_card(insight, ds.teams, note), format="png")]
+
+
+@mcp.tool(annotations=READ)
+def plan_match_night(max_matches: int = 3) -> dict:
+    """Build tonight's watch plan for this household: followed teams first, then the most
+    balanced and goal-rich matches that have not started yet."""
+    return _run(core.plan_match_night, max_matches=max_matches)
+
+
+@mcp.tool(annotations=WRITE)
+def follow_team(team: str, follow: bool = True) -> dict:
+    """Add (or remove with follow=false) a team to the family watchlist. Remembered across sessions."""
+    return _run(core.follow_team, team, follow=follow)
+
+
+@mcp.tool(annotations=WRITE)
+def predict(member: str, match: str,
+            pick: Literal["home", "draw", "away", "over_2_5", "under_2_5"],
+            confidence: Optional[float] = None) -> dict:
+    """Record a family member's prediction before kick-off ("Dad thinks Madrid wins, 80% sure").
+    confidence is the member's own probability 0.01-0.99 (defaults to the market's fair chance).
+    It settles automatically after full time and feeds the family scoreboard."""
+    return _run(core.make_prediction, member, match, pick, confidence)
+
+
+@mcp.tool(annotations=WRITE)
+def family_scoreboard(member: Optional[str] = None) -> list:
+    """Settle finished predictions and show the family league: right picks, what the market
+    expected for those picks (who really beats the odds) and each member's calibration."""
+    result = _run(core.family_scoreboard, member=member)
+    return [result, Image(data=cards.scoreboard_card(result["scoreboard"]), format="png")]
+
+
+@mcp.tool(annotations=WRITE)
+def set_reminder(match: str, kind: Literal["kickoff", "halftime", "result"] = "kickoff",
+                 minutes_before: int = 15) -> dict:
+    """Remind the household before kick-off, at half-time (with the score) or at full time."""
+    return _run(core.set_reminder, match, kind=kind, minutes_before=minutes_before)
+
+
+@mcp.tool(annotations=WRITE)
+def advance_clock(minutes: Optional[int] = None, to: Optional[str] = None) -> dict:
+    """DEMO time machine: move the clock forward by `minutes` or to `to` ("17:00") and report
+    reminders that fired, matches that finished and predictions that settled."""
+    return _run(core.advance_clock, minutes=minutes, to=to)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False))
+def reset_demo() -> dict:
+    """DEMO only: wipe the household memory and put the clock back to the morning."""
+    store.reset()
+    return {"say": "Demo reset: clock back to the morning, memory cleared."}
+
+
+def main() -> None:
+    host = os.environ.get("COPILOT_HOST", "127.0.0.1")
+    port = int(os.environ.get("COPILOT_PORT", "8765"))
+    mcp.run("streamable-http", host=host, port=port)
+
+
+if __name__ == "__main__":
+    main()

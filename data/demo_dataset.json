@@ -1,0 +1,3453 @@
+{
+ "demo_date": "2026-10-18",
+ "source_note": "Facts (teams, kick-off, venue, scores) and rounded margin-free probabilities derived for this demo. No raw bookmaker odds are included.",
+ "leagues": {
+  "39": {
+   "name": "Premier League",
+   "avg_goals_per_team": 1.408,
+   "home_advantage": 1.196,
+   "ratings": {
+    "Manchester United": {
+     "attack": 1.144,
+     "defense": 0.957,
+     "weight": 21.7
+    },
+    "Fulham": {
+     "attack": 0.858,
+     "defense": 0.961,
+     "weight": 22.7
+    },
+    "Ipswich": {
+     "attack": 0.977,
+     "defense": 1.351,
+     "weight": 9.5
+    },
+    "Liverpool": {
+     "attack": 1.135,
+     "defense": 0.943,
+     "weight": 22.7
+    },
+    "Newcastle": {
+     "attack": 1.034,
+     "defense": 1.111,
+     "weight": 22.7
+    },
+    "Southampton": {
+     "attack": 0.794,
+     "defense": 1.236,
+     "weight": 3.3
+    },
+    "Arsenal": {
+     "attack": 1.216,
+     "defense": 0.641,
+     "weight": 21.7
+    },
+    "Wolves": {
+     "attack": 0.702,
+     "defense": 1.171,
+     "weight": 16.4
+    },
+    "Everton": {
+     "attack": 0.889,
+     "defense": 0.912,
+     "weight": 22.7
+    },
+    "Brighton": {
+     "attack": 1.233,
+     "defense": 0.853,
+     "weight": 21.7
+    },
+    "Nottingham Forest": {
+     "attack": 0.928,
+     "defense": 0.933,
+     "weight": 21.7
+    },
+    "Bournemouth": {
+     "attack": 1.009,
+     "defense": 1.063,
+     "weight": 21.7
+    },
+    "West Ham": {
+     "attack": 0.906,
+     "defense": 1.102,
+     "weight": 16.5
+    },
+    "Aston Villa": {
+     "attack": 0.997,
+     "defense": 0.995,
+     "weight": 22.7
+    },
+    "Brentford": {
+     "attack": 1.1,
+     "defense": 0.947,
+     "weight": 22.7
+    },
+    "Crystal Palace": {
+     "attack": 0.897,
+     "defense": 1.091,
+     "weight": 21.8
+    },
+    "Chelsea": {
+     "attack": 1.184,
+     "defense": 1.057,
+     "weight": 22.7
+    },
+    "Manchester City": {
+     "attack": 1.452,
+     "defense": 0.745,
+     "weight": 22.8
+    },
+    "Leicester": {
+     "attack": 0.831,
+     "defense": 1.185,
+     "weight": 3.3
+    },
+    "Tottenham": {
+     "attack": 0.813,
+     "defense": 1.094,
+     "weight": 21.7
+    },
+    "Burnley": {
+     "attack": 0.771,
+     "defense": 1.289,
+     "weight": 13.2
+    },
+    "Sunderland": {
+     "attack": 0.822,
+     "defense": 1.07,
+     "weight": 18.4
+    },
+    "Leeds": {
+     "attack": 0.948,
+     "defense": 0.906,
+     "weight": 18.4
+    },
+    "Coventry": {
+     "attack": 0.823,
+     "defense": 1.144,
+     "weight": 5.2
+    },
+    "Hull City": {
+     "attack": 0.89,
+     "defense": 0.856,
+     "weight": 6.2
+    }
+   }
+  },
+  "140": {
+   "name": "La Liga",
+   "avg_goals_per_team": 1.399,
+   "home_advantage": 1.339,
+   "ratings": {
+    "Athletic Club": {
+     "attack": 0.85,
+     "defense": 0.923,
+     "weight": 22.8
+    },
+    "Getafe": {
+     "attack": 0.617,
+     "defense": 0.797,
+     "weight": 23.7
+    },
+    "Real Betis": {
+     "attack": 1.15,
+     "defense": 1.004,
+     "weight": 24.7
+    },
+    "Girona": {
+     "attack": 0.807,
+     "defense": 0.998,
+     "weight": 16.8
+    },
+    "Celta Vigo": {
+     "attack": 0.96,
+     "defense": 0.856,
+     "weight": 23.7
+    },
+    "Alaves": {
+     "attack": 0.922,
+     "defense": 0.968,
+     "weight": 23.7
+    },
+    "Las Palmas": {
+     "attack": 0.88,
+     "defense": 1.05,
+     "weight": 3.3
+    },
+    "Sevilla": {
+     "attack": 0.932,
+     "defense": 1.083,
+     "weight": 23.7
+    },
+    "Osasuna": {
+     "attack": 0.852,
+     "defense": 1.147,
+     "weight": 23.8
+    },
+    "Leganes": {
+     "attack": 0.914,
+     "defense": 1.023,
+     "weight": 3.3
+    },
+    "Valencia": {
+     "attack": 0.818,
+     "defense": 1.046,
+     "weight": 24.8
+    },
+    "Barcelona": {
+     "attack": 1.978,
+     "defense": 0.743,
+     "weight": 24.7
+    },
+    "Real Sociedad": {
+     "attack": 1.062,
+     "defense": 1.168,
+     "weight": 23.7
+    },
+    "Rayo Vallecano": {
+     "attack": 0.913,
+     "defense": 1.023,
+     "weight": 22.8
+    },
+    "Mallorca": {
+     "attack": 0.893,
+     "defense": 1.004,
+     "weight": 16.8
+    },
+    "Real Madrid": {
+     "attack": 1.408,
+     "defense": 0.746,
+     "weight": 23.7
+    },
+    "Valladolid": {
+     "attack": 0.798,
+     "defense": 1.298,
+     "weight": 3.3
+    },
+    "Espanyol": {
+     "attack": 0.832,
+     "defense": 1.006,
+     "weight": 24.7
+    },
+    "Villarreal": {
+     "attack": 1.206,
+     "defense": 0.951,
+     "weight": 24.8
+    },
+    "Atletico Madrid": {
+     "attack": 1.231,
+     "defense": 0.811,
+     "weight": 24.7
+    },
+    "Oviedo": {
+     "attack": 0.64,
+     "defense": 1.092,
+     "weight": 13.6
+    },
+    "Levante": {
+     "attack": 0.98,
+     "defense": 1.181,
+     "weight": 20.6
+    },
+    "Elche": {
+     "attack": 0.917,
+     "defense": 1.137,
+     "weight": 21.4
+    },
+    "Racing Santander": {
+     "attack": 1.094,
+     "defense": 1.627,
+     "weight": 6.9
+    },
+    "Deportivo La Coruna": {
+     "attack": 1.016,
+     "defense": 0.98,
+     "weight": 7.9
+    },
+    "Malaga": {
+     "attack": 0.632,
+     "defense": 1.087,
+     "weight": 6.9
+    }
+   }
+  },
+  "135": {
+   "name": "Serie A",
+   "avg_goals_per_team": 1.283,
+   "home_advantage": 1.13,
+   "ratings": {
+    "Genoa": {
+     "attack": 0.797,
+     "defense": 1.099,
+     "weight": 23.0
+    },
+    "Inter": {
+     "attack": 1.763,
+     "defense": 0.836,
+     "weight": 23.0
+    },
+    "Parma": {
+     "attack": 0.689,
+     "defense": 1.048,
+     "weight": 22.0
+    },
+    "Fiorentina": {
+     "attack": 0.933,
+     "defense": 1.115,
+     "weight": 22.0
+    },
+    "AC Milan": {
+     "attack": 1.128,
+     "defense": 0.808,
+     "weight": 22.1
+    },
+    "Torino": {
+     "attack": 0.929,
+     "defense": 1.154,
+     "weight": 22.0
+    },
+    "Empoli": {
+     "attack": 0.879,
+     "defense": 1.109,
+     "weight": 3.3
+    },
+    "Monza": {
+     "attack": 0.952,
+     "defense": 1.487,
+     "weight": 8.5
+    },
+    "Bologna": {
+     "attack": 0.943,
+     "defense": 1.018,
+     "weight": 23.1
+    },
+    "Udinese": {
+     "attack": 0.974,
+     "defense": 1.112,
+     "weight": 22.0
+    },
+    "Hellas Verona": {
+     "attack": 0.625,
+     "defense": 1.173,
+     "weight": 16.8
+    },
+    "Napoli": {
+     "attack": 1.138,
+     "defense": 0.766,
+     "weight": 23.0
+    },
+    "Lazio": {
+     "attack": 1.035,
+     "defense": 0.845,
+     "weight": 22.0
+    },
+    "Venezia": {
+     "attack": 0.786,
+     "defense": 1.352,
+     "weight": 9.5
+    },
+    "Cagliari": {
+     "attack": 0.853,
+     "defense": 0.943,
+     "weight": 22.0
+    },
+    "AS Roma": {
+     "attack": 1.335,
+     "defense": 0.654,
+     "weight": 23.0
+    },
+    "Lecce": {
+     "attack": 0.706,
+     "defense": 1.131,
+     "weight": 22.0
+    },
+    "Atalanta": {
+     "attack": 1.098,
+     "defense": 0.85,
+     "weight": 22.0
+    },
+    "Juventus": {
+     "attack": 1.173,
+     "defense": 0.753,
+     "weight": 22.0
+    },
+    "Como": {
+     "attack": 1.222,
+     "defense": 0.752,
+     "weight": 22.0
+    },
+    "Sassuolo": {
+     "attack": 1.051,
+     "defense": 1.161,
+     "weight": 19.7
+    },
+    "Cremonese": {
+     "attack": 0.734,
+     "defense": 1.158,
+     "weight": 13.5
+    },
+    "Pisa": {
+     "attack": 0.643,
+     "defense": 1.395,
+     "weight": 13.5
+    },
+    "Frosinone": {
+     "attack": 1.257,
+     "defense": 1.021,
+     "weight": 6.2
+    }
+   }
+  },
+  "78": {
+   "name": "Bundesliga",
+   "avg_goals_per_team": 1.668,
+   "home_advantage": 1.304,
+   "ratings": {
+    "Borussia Mönchengladbach": {
+     "attack": 0.851,
+     "defense": 1.163,
+     "weight": 19.3
+    },
+    "Bayer Leverkusen": {
+     "attack": 1.245,
+     "defense": 0.883,
+     "weight": 19.4
+    },
+    "SC Freiburg": {
+     "attack": 1.059,
+     "defense": 0.906,
+     "weight": 19.4
+    },
+    "VfB Stuttgart": {
+     "attack": 1.114,
+     "defense": 0.928,
+     "weight": 20.4
+    },
+    "FSV Mainz 05": {
+     "attack": 0.998,
+     "defense": 0.936,
+     "weight": 20.4
+    },
+    "Union Berlin": {
+     "attack": 0.756,
+     "defense": 1.139,
+     "weight": 20.3
+    },
+    "1899 Hoffenheim": {
+     "attack": 1.048,
+     "defense": 1.106,
+     "weight": 19.4
+    },
+    "Holstein Kiel": {
+     "attack": 0.954,
+     "defense": 1.135,
+     "weight": 3.0
+    },
+    "FC Augsburg": {
+     "attack": 0.99,
+     "defense": 1.062,
+     "weight": 20.4
+    },
+    "Werder Bremen": {
+     "attack": 0.861,
+     "defense": 1.049,
+     "weight": 20.4
+    },
+    "RB Leipzig": {
+     "attack": 1.199,
+     "defense": 0.95,
+     "weight": 20.4
+    },
+    "VfL Bochum": {
+     "attack": 0.84,
+     "defense": 1.052,
+     "weight": 3.0
+    },
+    "Borussia Dortmund": {
+     "attack": 1.169,
+     "defense": 0.674,
+     "weight": 20.3
+    },
+    "Eintracht Frankfurt": {
+     "attack": 1.018,
+     "defense": 1.158,
+     "weight": 20.3
+    },
+    "VfL Wolfsburg": {
+     "attack": 0.83,
+     "defense": 1.081,
+     "weight": 15.5
+    },
+    "Bayern München": {
+     "attack": 1.875,
+     "defense": 0.699,
+     "weight": 20.3
+    },
+    "FC St. Pauli": {
+     "attack": 0.621,
+     "defense": 1.005,
+     "weight": 15.0
+    },
+    "1. FC Heidenheim": {
+     "attack": 0.825,
+     "defense": 1.157,
+     "weight": 15.2
+    },
+    "SV Elversberg": {
+     "attack": 1.093,
+     "defense": 1.054,
+     "weight": 5.7
+    },
+    "1. FC Köln": {
+     "attack": 0.867,
+     "defense": 1.108,
+     "weight": 17.4
+    },
+    "Hamburger SV": {
+     "attack": 0.771,
+     "defense": 1.092,
+     "weight": 17.5
+    },
+    "SC Paderborn 07": {
+     "attack": 0.712,
+     "defense": 0.909,
+     "weight": 6.0
+    },
+    "FC Schalke 04": {
+     "attack": 0.686,
+     "defense": 0.843,
+     "weight": 5.4
+    }
+   }
+  },
+  "61": {
+   "name": "Ligue 1",
+   "avg_goals_per_team": 1.441,
+   "home_advantage": 1.217,
+   "ratings": {
+    "Le Havre": {
+     "attack": 0.723,
+     "defense": 0.984,
+     "weight": 19.9
+    },
+    "Paris Saint Germain": {
+     "attack": 1.424,
+     "defense": 0.757,
+     "weight": 21.0
+    },
+    "Stade Brestois 29": {
+     "attack": 1.013,
+     "defense": 1.083,
+     "weight": 21.0
+    },
+    "Marseille": {
+     "attack": 1.159,
+     "defense": 0.964,
+     "weight": 19.9
+    },
+    "Reims": {
+     "attack": 0.846,
+     "defense": 0.971,
+     "weight": 3.1
+    },
+    "Lille": {
+     "attack": 0.991,
+     "defense": 0.709,
+     "weight": 20.9
+    },
+    "Monaco": {
+     "attack": 1.182,
+     "defense": 0.958,
+     "weight": 19.9
+    },
+    "Saint Etienne": {
+     "attack": 0.873,
+     "defense": 1.234,
+     "weight": 4.1
+    },
+    "Auxerre": {
+     "attack": 0.875,
+     "defense": 1.109,
+     "weight": 19.9
+    },
+    "Nice": {
+     "attack": 0.845,
+     "defense": 1.002,
+     "weight": 21.1
+    },
+    "Angers": {
+     "attack": 0.715,
+     "defense": 1.062,
+     "weight": 19.9
+    },
+    "Lens": {
+     "attack": 1.253,
+     "defense": 0.891,
+     "weight": 21.0
+    },
+    "Montpellier": {
+     "attack": 0.78,
+     "defense": 1.213,
+     "weight": 2.9
+    },
+    "Strasbourg": {
+     "attack": 1.152,
+     "defense": 1.103,
+     "weight": 21.0
+    },
+    "Toulouse": {
+     "attack": 1.042,
+     "defense": 1.012,
+     "weight": 20.4
+    },
+    "Nantes": {
+     "attack": 0.738,
+     "defense": 1.045,
+     "weight": 14.2
+    },
+    "Rennes": {
+     "attack": 1.209,
+     "defense": 1.053,
+     "weight": 19.9
+    },
+    "Lyon": {
+     "attack": 1.142,
+     "defense": 0.828,
+     "weight": 19.9
+    },
+    "Metz": {
+     "attack": 0.751,
+     "defense": 1.377,
+     "weight": 11.9
+    },
+    "Paris FC": {
+     "attack": 0.975,
+     "defense": 0.845,
+     "weight": 17.0
+    },
+    "Lorient": {
+     "attack": 0.936,
+     "defense": 0.918,
+     "weight": 17.0
+    },
+    "Estac Troyes": {
+     "attack": 0.715,
+     "defense": 1.337,
+     "weight": 6.2
+    },
+    "Le Mans": {
+     "attack": 0.98,
+     "defense": 1.28,
+     "weight": 6.2
+    }
+   }
+  },
+  "242": {
+   "name": "LigaPro Ecuador",
+   "avg_goals_per_team": 1.202,
+   "home_advantage": 1.349,
+   "ratings": {
+    "Delfin SC": {
+     "attack": 0.701,
+     "defense": 1.047,
+     "weight": 28.6
+    },
+    "Independiente del Valle": {
+     "attack": 1.668,
+     "defense": 0.859,
+     "weight": 29.2
+    },
+    "Mushuc Runa SC": {
+     "attack": 0.99,
+     "defense": 1.105,
+     "weight": 27.8
+    },
+    "Libertad": {
+     "attack": 1.111,
+     "defense": 0.915,
+     "weight": 29.9
+    },
+    "Aucas": {
+     "attack": 0.996,
+     "defense": 0.929,
+     "weight": 29.9
+    },
+    "Orense SC": {
+     "attack": 0.929,
+     "defense": 1.175,
+     "weight": 29.0
+    },
+    "Deportivo Cuenca": {
+     "attack": 0.828,
+     "defense": 0.968,
+     "weight": 29.9
+    },
+    "Emelec": {
+     "attack": 0.829,
+     "defense": 1.042,
+     "weight": 29.0
+    },
+    "Universidad Catolica": {
+     "attack": 1.293,
+     "defense": 0.904,
+     "weight": 29.0
+    },
+    "El Nacional": {
+     "attack": 0.955,
+     "defense": 1.296,
+     "weight": 8.3
+    },
+    "Tecnico Universitario": {
+     "attack": 0.791,
+     "defense": 1.182,
+     "weight": 28.7
+    },
+    "Cumbayá": {
+     "attack": 0.962,
+     "defense": 1.134,
+     "weight": 1.3
+    },
+    "Barcelona SC": {
+     "attack": 0.98,
+     "defense": 0.85,
+     "weight": 28.1
+    },
+    "Imbabura": {
+     "attack": 0.988,
+     "defense": 1.148,
+     "weight": 1.3
+    },
+    "LDU de Quito": {
+     "attack": 1.08,
+     "defense": 0.769,
+     "weight": 30.2
+    },
+    "Macara": {
+     "attack": 1.161,
+     "defense": 0.853,
+     "weight": 29.9
+    },
+    "Manta FC": {
+     "attack": 0.752,
+     "defense": 1.149,
+     "weight": 26.5
+    },
+    "Cuniburo": {
+     "attack": 0.923,
+     "defense": 1.107,
+     "weight": 6.2
+    },
+    "Leones del Norte": {
+     "attack": 0.872,
+     "defense": 0.97,
+     "weight": 20.3
+    },
+    "Guayaquil City FC": {
+     "attack": 1.009,
+     "defense": 1.131,
+     "weight": 21.3
+    }
+   }
+  },
+  "262": {
+   "name": "Liga MX",
+   "avg_goals_per_team": 1.456,
+   "home_advantage": 1.297,
+   "ratings": {
+    "Puebla": {
+     "attack": 0.702,
+     "defense": 1.025,
+     "weight": 23.5
+    },
+    "Santos Laguna": {
+     "attack": 0.914,
+     "defense": 1.125,
+     "weight": 23.5
+    },
+    "Club Queretaro": {
+     "attack": 0.838,
+     "defense": 0.924,
+     "weight": 22.7
+    },
+    "Club Tijuana": {
+     "attack": 0.963,
+     "defense": 0.909,
+     "weight": 23.7
+    },
+    "FC Juarez": {
+     "attack": 0.814,
+     "defense": 1.362,
+     "weight": 24.7
+    },
+    "Atlas": {
+     "attack": 0.909,
+     "defense": 1.012,
+     "weight": 24.7
+    },
+    "Atletico San Luis": {
+     "attack": 0.956,
+     "defense": 1.12,
+     "weight": 23.8
+    },
+    "Club America": {
+     "attack": 1.265,
+     "defense": 0.861,
+     "weight": 25.6
+    },
+    "Guadalajara Chivas": {
+     "attack": 1.108,
+     "defense": 0.809,
+     "weight": 26.4
+    },
+    "Toluca": {
+     "attack": 1.276,
+     "defense": 0.845,
+     "weight": 27.0
+    },
+    "Tigres UANL": {
+     "attack": 1.006,
+     "defense": 0.81,
+     "weight": 26.8
+    },
+    "Necaxa": {
+     "attack": 0.908,
+     "defense": 1.217,
+     "weight": 23.8
+    },
+    "Cruz Azul": {
+     "attack": 1.288,
+     "defense": 0.906,
+     "weight": 28.8
+    },
+    "Mazatlán": {
+     "attack": 0.864,
+     "defense": 1.232,
+     "weight": 13.4
+    },
+    "U.N.A.M. - Pumas": {
+     "attack": 1.093,
+     "defense": 0.988,
+     "weight": 27.4
+    },
+    "Leon": {
+     "attack": 0.931,
+     "defense": 1.111,
+     "weight": 23.8
+    },
+    "CF Pachuca": {
+     "attack": 1.01,
+     "defense": 0.849,
+     "weight": 25.7
+    },
+    "Monterrey": {
+     "attack": 1.077,
+     "defense": 1.019,
+     "weight": 23.8
+    },
+    "Atlante FC": {
+     "attack": 0.828,
+     "defense": 1.068,
+     "weight": 10.0
+    }
+   }
+  }
+ },
+ "teams": {
+  "Bournemouth": {
+   "short": "BOU",
+   "color": "#1d4ed8",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Everton",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 2.16
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Newcastle",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": 1.37
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Brentford",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Liverpool",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Chelsea",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 5,
+     "xg": 1.52
+    }
+   ]
+  },
+  "Sunderland": {
+   "short": "SUN",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Fulham",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 2.02
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Brentford",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.71
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Arsenal",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Manchester City",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 5,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Brighton",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 2,
+     "xg": 0.68
+    }
+   ]
+  },
+  "Brighton": {
+   "short": "BRI",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Chelsea",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 4,
+     "xg": 1.41
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Leeds",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 2.19
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Coventry",
+     "condicion": "away",
+     "gf": 5,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Arsenal",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Sunderland",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.14
+    }
+   ]
+  },
+  "Crystal Palace": {
+   "short": "CP",
+   "color": "#dc2626",
+   "recent": [
+    {
+     "fecha": "2026-08-28",
+     "rival": "Manchester City",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 4,
+     "xg": 0.66
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Fulham",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": 1.97
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Ipswich",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Leeds",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Nottingham Forest",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 1,
+     "xg": 2.42
+    }
+   ]
+  },
+  "Leeds": {
+   "short": "LEE",
+   "color": "#2563eb",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Brentford",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.46
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Brighton",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 2.49
+    },
+    {
+     "fecha": "2026-09-14",
+     "rival": "Newcastle",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Crystal Palace",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Arsenal",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.74
+    }
+   ]
+  },
+  "Manchester United": {
+   "short": "MU",
+   "color": "#be123c",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Ipswich",
+     "condicion": "home",
+     "gf": 5,
+     "gc": 2,
+     "xg": 4.56
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Everton",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": 0.69
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Manchester City",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Fulham",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Tottenham",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.85
+    }
+   ]
+  },
+  "Nottingham Forest": {
+   "short": "NF",
+   "color": "#0d9488",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Liverpool",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": 2.3
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Tottenham",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": 0.92
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Aston Villa",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Coventry",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Crystal Palace",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 3,
+     "xg": 2.98
+    }
+   ]
+  },
+  "Arsenal": {
+   "short": "ARS",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-31",
+     "rival": "Aston Villa",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 0,
+     "xg": 1.04
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Chelsea",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": 2.05
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Sunderland",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Brighton",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Leeds",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": 2.66
+    }
+   ]
+  },
+  "Osasuna": {
+   "short": "OSA",
+   "color": "#9333ea",
+   "recent": [
+    {
+     "fecha": "2026-09-06",
+     "rival": "Alaves",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 5,
+     "xg": 1.64
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Espanyol",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-16",
+     "rival": "Atletico Madrid",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 4,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Rayo Vallecano",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Real Betis",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 5,
+     "xg": 1.57
+    }
+   ]
+  },
+  "Racing Santander": {
+   "short": "RS",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-09-05",
+     "rival": "Rayo Vallecano",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": 0.48
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Alaves",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-16",
+     "rival": "Barcelona",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 7,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Celta Vigo",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 5,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Valencia",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": 1.35
+    }
+   ]
+  },
+  "Celta Vigo": {
+   "short": "CV",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-09-03",
+     "rival": "Real Sociedad",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": 0.43
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Getafe",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.03
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Malaga",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Racing Santander",
+     "condicion": "home",
+     "gf": 5,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Elche",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": 0.34
+    }
+   ]
+  },
+  "Alaves": {
+   "short": "ALA",
+   "color": "#1d4ed8",
+   "recent": [
+    {
+     "fecha": "2026-09-06",
+     "rival": "Osasuna",
+     "condicion": "home",
+     "gf": 5,
+     "gc": 2,
+     "xg": 1.2
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Racing Santander",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-15",
+     "rival": "Valencia",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Athletic Club",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Atletico Madrid",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.13
+    }
+   ]
+  },
+  "Malaga": {
+   "short": "MAL",
+   "color": "#c2410c",
+   "recent": [
+    {
+     "fecha": "2026-09-06",
+     "rival": "Levante",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": 1.46
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Celta Vigo",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-17",
+     "rival": "Villarreal",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Getafe",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-09",
+     "rival": "Espanyol",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.77
+    }
+   ]
+  },
+  "Real Sociedad": {
+   "short": "RS",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-09-03",
+     "rival": "Celta Vigo",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": 1.05
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Elche",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Atletico Madrid",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Valencia",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Deportivo La Coruna",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 2,
+     "xg": 1.53
+    }
+   ]
+  },
+  "Real Madrid": {
+   "short": "RM",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-09-04",
+     "rival": "Real Betis",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": 3.46
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Rayo Vallecano",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-15",
+     "rival": "Elche",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Atletico Madrid",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Villarreal",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 1.47
+    }
+   ]
+  },
+  "Sevilla": {
+   "short": "SEV",
+   "color": "#1d4ed8",
+   "recent": [
+    {
+     "fecha": "2026-09-06",
+     "rival": "Espanyol",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.53
+    },
+    {
+     "fecha": "2026-09-11",
+     "rival": "Valencia",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-16",
+     "rival": "Deportivo La Coruna",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Barcelona",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-12",
+     "rival": "Levante",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 3,
+     "xg": 2.55
+    }
+   ]
+  },
+  "Udinese": {
+   "short": "UDI",
+   "color": "#be123c",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Monza",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": 0.98
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Lazio",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.85
+    },
+    {
+     "fecha": "2026-09-14",
+     "rival": "Inter",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 5,
+     "xg": 0.9
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Cagliari",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": 1.92
+    },
+    {
+     "fecha": "2026-10-12",
+     "rival": "Torino",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.72
+    }
+   ]
+  },
+  "Lecce": {
+   "short": "LEC",
+   "color": "#0891b2",
+   "recent": [
+    {
+     "fecha": "2026-08-31",
+     "rival": "AS Roma",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 4,
+     "xg": 0.8
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Cagliari",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": 0.5
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Monza",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 2,
+     "xg": 1.08
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "AC Milan",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 3,
+     "xg": 0.17
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Bologna",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.27
+    }
+   ]
+  },
+  "Fiorentina": {
+   "short": "FIO",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Frosinone",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 3,
+     "xg": 2.13
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Torino",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.67
+    },
+    {
+     "fecha": "2026-09-11",
+     "rival": "Venezia",
+     "condicion": "away",
+     "gf": 4,
+     "gc": 2,
+     "xg": 3.31
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Napoli",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.94
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Genoa",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.99
+    }
+   ]
+  },
+  "Como": {
+   "short": "COM",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Napoli",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 1,
+     "xg": 1.05
+    },
+    {
+     "fecha": "2026-09-04",
+     "rival": "Genoa",
+     "condicion": "away",
+     "gf": 4,
+     "gc": 1,
+     "xg": 1.78
+    },
+    {
+     "fecha": "2026-09-14",
+     "rival": "Parma",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": 3.24
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Frosinone",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 2,
+     "xg": 2.2
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "AS Roma",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": 1.49
+    }
+   ]
+  },
+  "AC Milan": {
+   "short": "MIL",
+   "color": "#db2777",
+   "recent": [
+    {
+     "fecha": "2026-08-28",
+     "rival": "Venezia",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": 2.21
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Juventus",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.11
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Lazio",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": 1.25
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Lecce",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 0,
+     "xg": 1.93
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Sassuolo",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.23
+    }
+   ]
+  },
+  "Atalanta": {
+   "short": "ATA",
+   "color": "#db2777",
+   "recent": [
+    {
+     "fecha": "2026-08-31",
+     "rival": "Bologna",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 0.15
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "AS Roma",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.7
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Cagliari",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.74
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Juventus",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 2,
+     "xg": 0.61
+    },
+    {
+     "fecha": "2026-10-12",
+     "rival": "Venezia",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 1,
+     "xg": 2.26
+    }
+   ]
+  },
+  "Juventus": {
+   "short": "JUV",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Parma",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.58
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "AC Milan",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.59
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Sassuolo",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.0
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Atalanta",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.3
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Cagliari",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.94
+    }
+   ]
+  },
+  "Lazio": {
+   "short": "LAZ",
+   "color": "#4f46e5",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Genoa",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 1.62
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Udinese",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 1,
+     "xg": 1.83
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "AC Milan",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": 2.01
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Venezia",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.6
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Monza",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 1,
+     "xg": 1.59
+    }
+   ]
+  },
+  "Bayer Leverkusen": {
+   "short": "BL",
+   "color": "#c2410c",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "SV Elversberg",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.88
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Union Berlin",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 0,
+     "xg": 3.11
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "FC Augsburg",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "RB Leipzig",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "FSV Mainz 05",
+     "condicion": "away",
+     "gf": 4,
+     "gc": 3,
+     "xg": 1.68
+    }
+   ]
+  },
+  "SC Freiburg": {
+   "short": "FRE",
+   "color": "#db2777",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Werder Bremen",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 1,
+     "xg": 2.37
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "SC Paderborn 07",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 0,
+     "xg": 1.24
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Borussia Mönchengladbach",
+     "condicion": "home",
+     "gf": 5,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Eintracht Frankfurt",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "FC Schalke 04",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": 1.07
+    }
+   ]
+  },
+  "Borussia Mönchengladbach": {
+   "short": "BM",
+   "color": "#2563eb",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "RB Leipzig",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 3,
+     "xg": 1.09
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "SV Elversberg",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 4,
+     "xg": 2.36
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "SC Freiburg",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 5,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "FSV Mainz 05",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 4,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "1. FC Köln",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.18
+    }
+   ]
+  },
+  "1899 Hoffenheim": {
+   "short": "1H",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "1. FC Köln",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.88
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Borussia Dortmund",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.17
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "VfB Stuttgart",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "SC Paderborn 07",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Hamburger SV",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.09
+    }
+   ]
+  },
+  "Angers": {
+   "short": "ANG",
+   "color": "#16a34a",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Auxerre",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 1,
+     "xg": 1.55
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Rennes",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Le Havre",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Estac Troyes",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Stade Brestois 29",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 5,
+     "xg": 1.45
+    }
+   ]
+  },
+  "Marseille": {
+   "short": "MAR",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Monaco",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 2,
+     "xg": 1.4
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Paris FC",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-11",
+     "rival": "Rennes",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Paris Saint Germain",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Estac Troyes",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.32
+    }
+   ]
+  },
+  "Le Havre": {
+   "short": "LH",
+   "color": "#c2410c",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Lyon",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.69
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Stade Brestois 29",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 2.02
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Angers",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Toulouse",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Lille",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": 1.36
+    }
+   ]
+  },
+  "Auxerre": {
+   "short": "AUX",
+   "color": "#0d9488",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Angers",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 3,
+     "xg": 1.81
+    },
+    {
+     "fecha": "2026-09-04",
+     "rival": "Lyon",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 3,
+     "xg": 0.71
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Nice",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Stade Brestois 29",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Rennes",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 4,
+     "xg": 1.51
+    }
+   ]
+  },
+  "Lorient": {
+   "short": "LOR",
+   "color": "#ea580c",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Estac Troyes",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.15
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Lens",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 0,
+     "xg": 1.6
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Toulouse",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Le Mans",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Paris FC",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 0.53
+    }
+   ]
+  },
+  "Monaco": {
+   "short": "MON",
+   "color": "#ca8a04",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Marseille",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 0,
+     "xg": 1.72
+    },
+    {
+     "fecha": "2026-09-04",
+     "rival": "Paris Saint Germain",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 1,
+     "xg": 0.51
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Strasbourg",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-18",
+     "rival": "Lens",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Toulouse",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": 1.14
+    }
+   ]
+  },
+  "Paris FC": {
+   "short": "PAR",
+   "color": "#b91c1c",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Nice",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 0,
+     "xg": 2.38
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Marseille",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Lyon",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Strasbourg",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Lorient",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": 0.71
+    }
+   ]
+  },
+  "Rennes": {
+   "short": "REN",
+   "color": "#0d9488",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Le Mans",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 2,
+     "xg": 3.12
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Angers",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-11",
+     "rival": "Marseille",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Lyon",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 4,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Auxerre",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 1,
+     "xg": 2.21
+    }
+   ]
+  },
+  "Lyon": {
+   "short": "LYO",
+   "color": "#2563eb",
+   "recent": [
+    {
+     "fecha": "2026-08-29",
+     "rival": "Le Havre",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.75
+    },
+    {
+     "fecha": "2026-09-04",
+     "rival": "Auxerre",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 1,
+     "xg": 2.85
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Paris FC",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Rennes",
+     "condicion": "home",
+     "gf": 4,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-09",
+     "rival": "Lens",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 1.01
+    }
+   ]
+  },
+  "Nice": {
+   "short": "NIC",
+   "color": "#2563eb",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Paris FC",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 3,
+     "xg": 0.78
+    },
+    {
+     "fecha": "2026-09-05",
+     "rival": "Le Mans",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": 1.12
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Auxerre",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Lille",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Strasbourg",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": 1.34
+    }
+   ]
+  },
+  "Delfin SC": {
+   "short": "DEL",
+   "color": "#16a34a",
+   "recent": [
+    {
+     "fecha": "2026-09-01",
+     "rival": "Tecnico Universitario",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Universidad Catolica",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Barcelona SC",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Tecnico Universitario",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-09",
+     "rival": "Mushuc Runa SC",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 2,
+     "xg": 1.93
+    }
+   ]
+  },
+  "Manta FC": {
+   "short": "MAN",
+   "color": "#1d4ed8",
+   "recent": [
+    {
+     "fecha": "2026-09-02",
+     "rival": "Macara",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 4,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-08",
+     "rival": "Emelec",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Aucas",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-21",
+     "rival": "Orense SC",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Tecnico Universitario",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": 0.81
+    }
+   ]
+  },
+  "Leones del Norte": {
+   "short": "LDN",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-09-03",
+     "rival": "Orense SC",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-08",
+     "rival": "Mushuc Runa SC",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Tecnico Universitario",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Guayaquil City FC",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-09",
+     "rival": "Libertad",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 3,
+     "xg": 1.03
+    }
+   ]
+  },
+  "Emelec": {
+   "short": "EME",
+   "color": "#db2777",
+   "recent": [
+    {
+     "fecha": "2026-09-04",
+     "rival": "Libertad",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.97
+    },
+    {
+     "fecha": "2026-09-08",
+     "rival": "Manta FC",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Macara",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Libertad",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Guayaquil City FC",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 3,
+     "xg": 1.52
+    }
+   ]
+  },
+  "Barcelona SC": {
+   "short": "BAR",
+   "color": "#0891b2",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Manta FC",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-03",
+     "rival": "Independiente del Valle",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-07",
+     "rival": "Aucas",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-13",
+     "rival": "Delfin SC",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "LDU de Quito",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": 0.0
+    }
+   ]
+  },
+  "Universidad Catolica": {
+   "short": "UC",
+   "color": "#2563eb",
+   "recent": [
+    {
+     "fecha": "2026-09-03",
+     "rival": "Aucas",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-06",
+     "rival": "Delfin SC",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-15",
+     "rival": "Orense SC",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "LDU de Quito",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Macara",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 1,
+     "xg": 1.3
+    }
+   ]
+  },
+  "Monterrey": {
+   "short": "MON",
+   "color": "#7c3aed",
+   "recent": [
+    {
+     "fecha": "2026-08-30",
+     "rival": "Atletico San Luis",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 3,
+     "xg": 2.0
+    },
+    {
+     "fecha": "2026-09-12",
+     "rival": "Tigres UANL",
+     "condicion": "home",
+     "gf": 0,
+     "gc": 0,
+     "xg": 1.1
+    },
+    {
+     "fecha": "2026-09-19",
+     "rival": "Cruz Azul",
+     "condicion": "home",
+     "gf": 1,
+     "gc": 0,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-25",
+     "rival": "Atlante FC",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 4,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-10",
+     "rival": "Club America",
+     "condicion": "away",
+     "gf": 1,
+     "gc": 1,
+     "xg": 0.4
+    }
+   ]
+  },
+  "CF Pachuca": {
+   "short": "PAC",
+   "color": "#db2777",
+   "recent": [
+    {
+     "fecha": "2026-09-04",
+     "rival": "FC Juarez",
+     "condicion": "away",
+     "gf": 2,
+     "gc": 0,
+     "xg": 0.93
+    },
+    {
+     "fecha": "2026-09-11",
+     "rival": "Atlante FC",
+     "condicion": "away",
+     "gf": 3,
+     "gc": 0,
+     "xg": 1.16
+    },
+    {
+     "fecha": "2026-09-20",
+     "rival": "Club Tijuana",
+     "condicion": "home",
+     "gf": 2,
+     "gc": 2,
+     "xg": null
+    },
+    {
+     "fecha": "2026-09-26",
+     "rival": "Santos Laguna",
+     "condicion": "away",
+     "gf": 0,
+     "gc": 1,
+     "xg": null
+    },
+    {
+     "fecha": "2026-10-11",
+     "rival": "Necaxa",
+     "condicion": "home",
+     "gf": 3,
+     "gc": 3,
+     "xg": 1.15
+    }
+   ]
+  }
+ },
+ "matches": [
+  {
+   "id": "1550155",
+   "league_id": "135",
+   "league": "Serie A",
+   "kickoff": "2026-10-18T05:30:00-05:00",
+   "home": "Udinese",
+   "away": "Lecce",
+   "venue": "Bluenergy Stadium",
+   "market_fair": {
+    "home": 0.532,
+    "draw": 0.263,
+    "away": 0.205,
+    "over_2_5": 0.468
+   },
+   "result": {
+    "home": 0,
+    "away": 3,
+    "ht_home": 0,
+    "ht_away": 2
+   }
+  },
+  {
+   "id": "1570419",
+   "league_id": "140",
+   "league": "La Liga",
+   "kickoff": "2026-10-18T07:00:00-05:00",
+   "home": "Osasuna",
+   "away": "Racing Santander",
+   "venue": "Estadio El Sadar",
+   "market_fair": {
+    "home": 0.487,
+    "draw": 0.255,
+    "away": 0.257,
+    "over_2_5": 0.597
+   },
+   "result": {
+    "home": 2,
+    "away": 0,
+    "ht_home": 1,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1557427",
+   "league_id": "39",
+   "league": "Premier League",
+   "kickoff": "2026-10-18T08:00:00-05:00",
+   "home": "Bournemouth",
+   "away": "Sunderland",
+   "venue": "Vitality Stadium",
+   "market_fair": {
+    "home": 0.453,
+    "draw": 0.279,
+    "away": 0.268,
+    "over_2_5": 0.503
+   },
+   "result": {
+    "home": 2,
+    "away": 0,
+    "ht_home": 1,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1557429",
+   "league_id": "39",
+   "league": "Premier League",
+   "kickoff": "2026-10-18T08:00:00-05:00",
+   "home": "Brighton",
+   "away": "Crystal Palace",
+   "venue": "American Express Stadium",
+   "market_fair": {
+    "home": 0.647,
+    "draw": 0.2,
+    "away": 0.152,
+    "over_2_5": 0.622
+   },
+   "result": {
+    "home": 5,
+    "away": 0,
+    "ht_home": 3,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1557432",
+   "league_id": "39",
+   "league": "Premier League",
+   "kickoff": "2026-10-18T08:00:00-05:00",
+   "home": "Leeds",
+   "away": "Manchester United",
+   "venue": "Elland Road",
+   "market_fair": {
+    "home": 0.415,
+    "draw": 0.266,
+    "away": 0.319,
+    "over_2_5": 0.575
+   },
+   "result": {
+    "home": 1,
+    "away": 1,
+    "ht_home": 0,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1550150",
+   "league_id": "135",
+   "league": "Serie A",
+   "kickoff": "2026-10-18T08:00:00-05:00",
+   "home": "Fiorentina",
+   "away": "Como",
+   "venue": "Stadio Artemio Franchi",
+   "market_fair": {
+    "home": 0.277,
+    "draw": 0.264,
+    "away": 0.459,
+    "over_2_5": 0.575
+   },
+   "result": {
+    "home": 1,
+    "away": 3,
+    "ht_home": 1,
+    "ht_away": 2
+   }
+  },
+  {
+   "id": "1552783",
+   "league_id": "61",
+   "league": "Ligue 1",
+   "kickoff": "2026-10-18T08:00:00-05:00",
+   "home": "Angers",
+   "away": "Marseille",
+   "venue": "Stade Raymond Kopa",
+   "market_fair": {
+    "home": 0.27,
+    "draw": 0.25,
+    "away": 0.48,
+    "over_2_5": 0.588
+   },
+   "result": {
+    "home": 2,
+    "away": 5,
+    "ht_home": 1,
+    "ht_away": 2
+   }
+  },
+  {
+   "id": "1575186",
+   "league_id": "78",
+   "league": "Bundesliga",
+   "kickoff": "2026-10-18T08:30:00-05:00",
+   "home": "Bayer Leverkusen",
+   "away": "SC Freiburg",
+   "venue": "BayArena",
+   "market_fair": {
+    "home": 0.58,
+    "draw": 0.208,
+    "away": 0.212,
+    "over_2_5": 0.657
+   },
+   "result": {
+    "home": 2,
+    "away": 1,
+    "ht_home": 1,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1570414",
+   "league_id": "140",
+   "league": "La Liga",
+   "kickoff": "2026-10-18T09:15:00-05:00",
+   "home": "Celta Vigo",
+   "away": "Alaves",
+   "venue": "Municipal de Balaídos",
+   "market_fair": {
+    "home": 0.436,
+    "draw": 0.289,
+    "away": 0.274,
+    "over_2_5": 0.437
+   },
+   "result": {
+    "home": 2,
+    "away": 1,
+    "ht_home": 0,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1552784",
+   "league_id": "61",
+   "league": "Ligue 1",
+   "kickoff": "2026-10-18T10:15:00-05:00",
+   "home": "Le Havre",
+   "away": "Auxerre",
+   "venue": "Stade Océane",
+   "market_fair": {
+    "home": 0.421,
+    "draw": 0.279,
+    "away": 0.3,
+    "over_2_5": 0.515
+   },
+   "result": {
+    "home": 1,
+    "away": 3,
+    "ht_home": 0,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1552787",
+   "league_id": "61",
+   "league": "Ligue 1",
+   "kickoff": "2026-10-18T10:15:00-05:00",
+   "home": "Lorient",
+   "away": "Monaco",
+   "venue": "Stade du Moustoir",
+   "market_fair": {
+    "home": 0.254,
+    "draw": 0.285,
+    "away": 0.461,
+    "over_2_5": 0.496
+   },
+   "result": {
+    "home": 1,
+    "away": 0,
+    "ht_home": 0,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1552789",
+   "league_id": "61",
+   "league": "Ligue 1",
+   "kickoff": "2026-10-18T10:15:00-05:00",
+   "home": "Paris FC",
+   "away": "Rennes",
+   "venue": "Stade Jean Bouin",
+   "market_fair": {
+    "home": 0.425,
+    "draw": 0.286,
+    "away": 0.289,
+    "over_2_5": 0.574
+   },
+   "result": {
+    "home": 4,
+    "away": 3,
+    "ht_home": 2,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1557435",
+   "league_id": "39",
+   "league": "Premier League",
+   "kickoff": "2026-10-18T10:30:00-05:00",
+   "home": "Nottingham Forest",
+   "away": "Arsenal",
+   "venue": "City Ground",
+   "market_fair": {
+    "home": 0.155,
+    "draw": 0.253,
+    "away": 0.592,
+    "over_2_5": 0.497
+   },
+   "result": {
+    "home": 0,
+    "away": 1,
+    "ht_home": 0,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1575189",
+   "league_id": "78",
+   "league": "Bundesliga",
+   "kickoff": "2026-10-18T10:30:00-05:00",
+   "home": "Borussia Mönchengladbach",
+   "away": "1899 Hoffenheim",
+   "venue": "Borussia-Park",
+   "market_fair": {
+    "home": 0.31,
+    "draw": 0.235,
+    "away": 0.455,
+    "over_2_5": 0.69
+   },
+   "result": {
+    "home": 1,
+    "away": 2,
+    "ht_home": 0,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1550147",
+   "league_id": "135",
+   "league": "Serie A",
+   "kickoff": "2026-10-18T11:00:00-05:00",
+   "home": "AC Milan",
+   "away": "Atalanta",
+   "venue": "San Siro/Giuseppe Meazza",
+   "market_fair": {
+    "home": 0.533,
+    "draw": 0.254,
+    "away": 0.213,
+    "over_2_5": 0.554
+   },
+   "result": {
+    "home": 3,
+    "away": 2,
+    "ht_home": 2,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1570418",
+   "league_id": "140",
+   "league": "La Liga",
+   "kickoff": "2026-10-18T11:30:00-05:00",
+   "home": "Malaga",
+   "away": "Real Sociedad",
+   "venue": "La Rosaleda",
+   "market_fair": {
+    "home": 0.277,
+    "draw": 0.272,
+    "away": 0.451,
+    "over_2_5": 0.536
+   },
+   "result": {
+    "home": 2,
+    "away": 5,
+    "ht_home": 0,
+    "ht_away": 2
+   }
+  },
+  {
+   "id": "1639824",
+   "league_id": "242",
+   "league": "LigaPro Ecuador",
+   "kickoff": "2026-10-18T11:30:00-05:00",
+   "home": "Delfin SC",
+   "away": "Manta FC",
+   "venue": "Estadio Jocay",
+   "market_fair": {
+    "home": 0.369,
+    "draw": 0.309,
+    "away": 0.321,
+    "over_2_5": 0.409
+   },
+   "result": {
+    "home": 4,
+    "away": 2,
+    "ht_home": 2,
+    "ht_away": 2
+   }
+  },
+  {
+   "id": "1550152",
+   "league_id": "135",
+   "league": "Serie A",
+   "kickoff": "2026-10-18T13:45:00-05:00",
+   "home": "Juventus",
+   "away": "Lazio",
+   "venue": "Allianz Stadium",
+   "market_fair": {
+    "home": 0.58,
+    "draw": 0.243,
+    "away": 0.177,
+    "over_2_5": 0.491
+   },
+   "result": {
+    "home": 0,
+    "away": 3,
+    "ht_home": 0,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1552788",
+   "league_id": "61",
+   "league": "Ligue 1",
+   "kickoff": "2026-10-18T13:45:00-05:00",
+   "home": "Lyon",
+   "away": "Nice",
+   "venue": "Groupama Stadium",
+   "market_fair": {
+    "home": 0.538,
+    "draw": 0.238,
+    "away": 0.224,
+    "over_2_5": 0.574
+   },
+   "result": {
+    "home": 2,
+    "away": 1,
+    "ht_home": 2,
+    "ht_away": 1
+   }
+  },
+  {
+   "id": "1570420",
+   "league_id": "140",
+   "league": "La Liga",
+   "kickoff": "2026-10-18T14:00:00-05:00",
+   "home": "Real Madrid",
+   "away": "Sevilla",
+   "venue": "Santiago Bernabéu Stadium",
+   "market_fair": {
+    "home": 0.788,
+    "draw": 0.135,
+    "away": 0.077,
+    "over_2_5": 0.684
+   },
+   "result": {
+    "home": 4,
+    "away": 1,
+    "ht_home": 2,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1639852",
+   "league_id": "242",
+   "league": "LigaPro Ecuador",
+   "kickoff": "2026-10-18T14:00:00-05:00",
+   "home": "Leones del Norte",
+   "away": "Emelec",
+   "venue": "Jaime Teran Olympic Stadium",
+   "market_fair": {
+    "home": 0.479,
+    "draw": 0.303,
+    "away": 0.218,
+    "over_2_5": 0.377
+   },
+   "result": {
+    "home": 1,
+    "away": 3,
+    "ht_home": 0,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1639795",
+   "league_id": "242",
+   "league": "LigaPro Ecuador",
+   "kickoff": "2026-10-18T16:30:00-05:00",
+   "home": "Barcelona SC",
+   "away": "Universidad Catolica",
+   "venue": "Estadio Monumental Isidro Romero Carbo",
+   "market_fair": {
+    "home": 0.417,
+    "draw": 0.271,
+    "away": 0.312,
+    "over_2_5": 0.489
+   },
+   "result": {
+    "home": 1,
+    "away": 1,
+    "ht_home": 0,
+    "ht_away": 0
+   }
+  },
+  {
+   "id": "1551001",
+   "league_id": "262",
+   "league": "Liga MX",
+   "kickoff": "2026-10-18T20:00:00-05:00",
+   "home": "Monterrey",
+   "away": "CF Pachuca",
+   "venue": "Estadio BBVA",
+   "market_fair": {
+    "home": 0.574,
+    "draw": 0.227,
+    "away": 0.199,
+    "over_2_5": 0.591
+   },
+   "result": null
+  }
+ ]
+}

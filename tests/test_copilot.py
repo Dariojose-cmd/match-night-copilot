@@ -278,3 +278,13 @@ def test_spoken_replies_have_no_markdown():
     from web.agent import plain_speech
     out = plain_speech("Perfecto. **Borussia vs Hoffenheim** a las diez.\n\n- **Monterrey vs Pachuca**: *favorito*")
     assert "*" not in out and "\n" not in out and out.startswith("Perfecto. Borussia vs Hoffenheim")
+
+
+def test_a_predicted_match_always_shows_even_outside_the_leagues(env):
+    ds, st = env
+    core.set_leagues(ds, st, ["Serie A"])
+    core.make_prediction(ds, st, "mamá", "Monterrey", "over_2_5")       # Liga MX: not one of their leagues
+    assert any(m["match"] == "Monterrey vs CF Pachuca" for m in core.list_matches(ds, st)["matches"])
+    out = core.advance_clock(ds, st, to="22:00")
+    assert any(f["match"] == "Monterrey vs CF Pachuca" for f in out["finished"])
+    assert out["finished"][0]["match"] == "Monterrey vs CF Pachuca"     # the household's own match comes first

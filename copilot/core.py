@@ -114,8 +114,11 @@ def is_household_match(m: Match, leagues: list[str], followed: list[str]) -> boo
 
 
 def household_matches(ds: Dataset, store: Store) -> list[Match]:
+    """Their leagues + followed teams + any match someone in the family made a prediction on
+    (Mum's pick on a Liga MX game must show up even if Liga MX isn't one of their leagues)."""
     leagues, followed = store.get_leagues(), store.watchlist()
-    return [m for m in ds.matches if is_household_match(m, leagues, followed)]
+    predicted = {r["match_id"] for r in store.predictions()}
+    return [m for m in ds.matches if m.id in predicted or is_household_match(m, leagues, followed)]
 
 
 def set_leagues(ds: Dataset, store: Store, leagues: list[str], mode: str = "only") -> dict:

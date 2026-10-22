@@ -235,7 +235,7 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league",
                     champions: tuple[str, ...] = ()) -> bytes:
     img, d = _canvas()
     d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
-    d.text((48, 112), "Right picks vs. what the market expected — who really beats the odds?",
+    d.text((48, 112), "Right picks vs. what the market expected — who really beats the market?",
            font=_font(26), fill=MUTED, anchor="ls")
     heads = (("Member", 80, "ls"), ("Right", 560, "rs"), ("Market expected", 860, "rs"), ("Beat market by", 1200, "rs"))
     for text, x, anchor in heads:

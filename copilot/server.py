@@ -186,7 +186,7 @@ def get_predictions(member: Optional[str] = None) -> list:
 @mcp.tool(annotations=WRITE)
 def family_scoreboard(member: Optional[str] = None) -> list:
     """Settle finished predictions and show the family league: right picks, what the market
-    expected for those picks (who really beats the odds) and each member's calibration."""
+    expected for those picks (who really beats the market) and each member's calibration."""
     result = _run(core.family_scoreboard, member=member)
     if result["scoreboard"] and not any(b["settled"] for b in result["scoreboard"]):
         # nothing played yet: a 0/0 table says nothing -- show what everyone picked instead

@@ -116,6 +116,6 @@ def scoreboard_card(board: list[dict], title: str = "Family prediction league") 
         d.text((80, cy), f"{medal}  {b['member']}", font=_font(32, True), fill=TEXT, anchor="lm")
         d.text((560, cy), f"{b['correct']}/{b['settled']}", font=_font(32, True), fill=TEXT, anchor="rm")
         d.text((860, cy), f"{b['expected_by_market']:.1f}", font=_font(30), fill=MUTED, anchor="rm")
-        edge = b["beat_the_market_by"]
+        edge = b["picks_above_market_expectation"]
         d.text((1200, cy), f"{edge:+.1f}", font=_font(34, True), fill=GOOD if edge >= 0 else BAD, anchor="rm")
     return _png(img)

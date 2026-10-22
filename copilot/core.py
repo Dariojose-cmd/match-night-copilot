@@ -161,12 +161,28 @@ def follow_team(ds: Dataset, store: Store, team: str, follow: bool = True) -> di
             "say": f"Done, the family is {verb} {t}." if changed else f"Nothing to change for {t}."}
 
 
+def resolve_pick(ds: Dataset, m: Match, pick: str) -> str:
+    """A pick by TEAM NAME ("Lazio"), or draw / over_2_5 / under_2_5 (home / away also accepted).
+    Naming the team avoids home/away mix-ups when the match is said in reverse order."""
+    p = pick.strip().lower().replace(" ", "_").replace(".", "_")
+    aliases = {"tie": "draw", "over": "over_2_5", "over_2_5_goals": "over_2_5",
+               "under": "under_2_5", "under_2_5_goals": "under_2_5"}
+    p = aliases.get(p, p)
+    if p in PICKS:
+        return p
+    team = ds.find_team(pick)
+    if team == m.home:
+        return "home"
+    if team == m.away:
+        return "away"
+    raise CopilotError(f"'{pick}' is not a team in {m.label()} -- say a team name, draw, over_2_5 or under_2_5.")
+
+
 def make_prediction(ds: Dataset, store: Store, member: str, match: str, pick: str,
                     confidence: Optional[float] = None) -> dict:
     m = _match(ds, match)
     now = now_of(ds, store)
-    if pick not in PICKS:
-        raise CopilotError(f"pick must be one of {', '.join(PICKS)}")
+    pick = resolve_pick(ds, m, pick)
     if m.status(now) != "upcoming":
         raise CopilotError(f"{m.label()} has already started -- predictions close at kick-off.")
     market = market_probability(m, pick)
@@ -212,18 +228,18 @@ def family_scoreboard(ds: Dataset, store: Store, member: Optional[str] = None) -
         board.append({
             "member": name, "settled": own.n, "pending": own.voids, "correct": own.hits,
             "expected_by_market": round(vs_market.expected_hits, 2),
-            "beat_the_market_by": round(own.hits - vs_market.expected_hits, 2),
+            "picks_above_market_expectation": round(own.hits - vs_market.expected_hits, 2),
             "calibration": ("well calibrated" if abs(own.z_score) < 2 else
                             "overconfident" if own.z_score < 0 else "underconfident") if own.n else "no results yet",
             "brier": round(own.brier, 3) if own.n else None,
         })
-    board.sort(key=lambda b: (-b["beat_the_market_by"], -b["correct"]))
+    board.sort(key=lambda b: (-b["picks_above_market_expectation"], -b["correct"]))
     if not board:
         say = "No family predictions yet. Try: 'Dad thinks Real Madrid wins'."
     else:
         top = board[0]
         say = (f"{top['member']} leads: {top['correct']} right out of {top['settled']}, "
-               f"{top['beat_the_market_by']:+.1f} versus what the market expected.")
+               f"that is {top['picks_above_market_expectation']:+.1f} correct picks compared with what the market expected.")
         if newly:
             say = f"{len(newly)} prediction(s) just settled. " + say
     return {"just_settled": newly, "scoreboard": board, "say": say}

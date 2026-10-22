@@ -98,10 +98,9 @@ def follow_team(team: str, follow: bool = True) -> dict:
 
 
 @mcp.tool(annotations=WRITE)
-def predict(member: str, match: str,
-            pick: Literal["home", "draw", "away", "over_2_5", "under_2_5"],
-            confidence: Optional[float] = None) -> dict:
+def predict(member: str, match: str, pick: str, confidence: Optional[float] = None) -> dict:
     """Record a family member's prediction before kick-off ("Dad thinks Madrid wins, 80% sure").
+    pick = the NAME of the team they think wins (e.g. "Lazio"), or "draw", "over_2_5", "under_2_5".
     confidence is the member's own probability 0.01-0.99 (defaults to the market's fair chance).
     It settles automatically after full time and feeds the family scoreboard."""
     return _run(core.make_prediction, member, match, pick, confidence)

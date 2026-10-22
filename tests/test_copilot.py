@@ -1,0 +1,133 @@
+import asyncio
+import json
+from datetime import datetime, timedelta
+
+import pytest
+from mcp import Client
+
+from copilot import core
+from copilot.data import Dataset
+from copilot.model import predict
+from copilot.store import Store
+
+
+@pytest.fixture
+def env(tmp_path):
+    return Dataset(), Store(tmp_path / "household.db")
+
+
+class TestData:
+    def test_demo_matchday_loads(self, env):
+        ds, _ = env
+        assert len(ds.matches) >= 20 and ds.demo_date == "2026-10-18"
+        for m in ds.matches:
+            f = m.market_fair
+            assert f["home"] + f["draw"] + f["away"] == pytest.approx(1.0, abs=0.01)
+
+    @pytest.mark.parametrize("query,expected", [
+        ("Real Madrid", "Real Madrid vs Sevilla"), ("madrid", "Real Madrid vs Sevilla"),
+        ("Lazio vs Juventus", "Juventus vs Lazio"), ("Leeds v Manchester United", "Leeds vs Manchester United"),
+        ("Emelec", "Leones del Norte vs Emelec"),
+    ])
+    def test_find_match_by_names_in_any_order(self, env, query, expected):
+        assert env[0].find_match(query).label() == expected
+
+    def test_status_follows_the_clock(self, env):
+        m = env[0].find_match("Real Madrid")
+        assert m.status(m.kickoff - timedelta(minutes=1)) == "upcoming"
+        assert m.status(m.kickoff + timedelta(minutes=60)) == "live"
+        assert m.status(m.kickoff + timedelta(hours=3)) == "finished"
+
+
+class TestModel:
+    def test_probabilities_are_consistent(self, env):
+        ds, _ = env
+        m = ds.find_match("Real Madrid")
+        p = predict(ds.league_ratings(m.league_id), m.home, m.away)
+        assert p.home + p.draw + p.away == pytest.approx(1.0)
+        assert 0 < p.over_2_5 < 1 and 0 < p.btts < 1
+        assert p.home > p.away  # a strong home side
+        assert len(p.top_scores) == 3
+
+
+class TestFamilyPredictions:
+    def test_pick_by_team_name_is_order_independent(self, env):
+        ds, st = env
+        r = core.make_prediction(ds, st, "maria", "Lazio vs Juventus", "Lazio")
+        assert r["pick"] == "Lazio win"  # Juventus is the home side: no home/away mix-up
+        assert st.predictions("Maria")[0]["pick"] == "away"
+
+    def test_unknown_pick_is_rejected(self, env):
+        with pytest.raises(core.CopilotError):
+            core.make_prediction(*env, "dad", "Real Madrid", "Barcelona")
+
+    def test_predictions_close_at_kickoff(self, env):
+        ds, st = env
+        core.advance_clock(ds, st, to="14:05")
+        with pytest.raises(core.CopilotError, match="already started"):
+            core.make_prediction(ds, st, "dad", "Real Madrid", "Real Madrid")
+
+    def test_settle_and_scoreboard(self, env):
+        ds, st = env
+        core.make_prediction(ds, st, "dad", "Real Madrid", "Real Madrid", 0.8)    # 4-1: right
+        core.make_prediction(ds, st, "maria", "Juventus", "Lazio")               # 0-3: right, market ~18 %
+        core.make_prediction(ds, st, "leo", "Leeds", "draw")                     # 1-1: right
+        core.make_prediction(ds, st, "leo", "Brighton", "over_2_5")              # 5-0: right
+        before = core.family_scoreboard(ds, st)
+        assert all(b["settled"] == 0 for b in before["scoreboard"])
+        clock = core.advance_clock(ds, st, to="17:00")
+        assert len(clock["settled"]) == 4 and all(s["correct"] for s in clock["settled"])
+        board = core.family_scoreboard(ds, st)["scoreboard"]
+        # Leo: 2/2 where the market expected 0.27 + 0.62 = 0.89 -> +1.11; Maria: the 18 % long shot -> +0.82
+        assert [b["member"] for b in board] == ["Leo", "Maria", "Dad"]
+        assert board[0]["picks_above_market_expectation"] == pytest.approx(2 - (0.266 + 0.622), abs=0.01)
+        assert board[1]["picks_above_market_expectation"] == pytest.approx(1 - 0.177, abs=0.01)
+
+    def test_memory_survives_a_new_session(self, tmp_path):
+        ds = Dataset()
+        core.follow_team(ds, Store(tmp_path / "h.db"), "Emelec")
+        assert Store(tmp_path / "h.db").watchlist() == ["Emelec"]
+
+
+class TestPlanAndReminders:
+    def test_followed_team_comes_first(self, env):
+        ds, st = env
+        core.follow_team(ds, st, "Emelec")
+        plan = core.plan_match_night(ds, st)["plan"]
+        assert plan[0]["match"] == "Leones del Norte vs Emelec" and "you follow Emelec" in plan[0]["why"]
+
+    def test_halftime_reminder_reports_the_halftime_score(self, env):
+        ds, st = env
+        core.set_reminder(ds, st, "Emelec", "halftime")
+        out = core.advance_clock(ds, st, to="15:00")
+        assert out["reminders"] == ["Half-time in Leones del Norte vs Emelec: 0-0"]
+        assert core.advance_clock(ds, st, minutes=30)["reminders"] == []  # delivered once
+
+    def test_clock_never_goes_back(self, env):
+        ds, st = env
+        core.advance_clock(ds, st, to="12:00")
+        with pytest.raises(core.CopilotError):
+            core.advance_clock(ds, st, to="09:00")
+
+
+class TestMcpServer:
+    """Through the real MCP protocol (in-process transport of the official SDK)."""
+
+    def test_tools_and_a_full_flow(self, tmp_path, monkeypatch):
+        import copilot.server as server
+        monkeypatch.setattr(server, "store", Store(tmp_path / "h.db"))
+
+        async def run():
+            async with Client(server.mcp) as c:
+                names = {t.name for t in (await c.list_tools()).tools}
+                assert {"get_matches", "get_match_insight", "get_match_card", "plan_match_night", "follow_team",
+                        "predict", "family_scoreboard", "set_reminder", "advance_clock", "reset_demo"} <= names
+                r = await c.call_tool("predict", {"member": "Dad", "match": "Real Madrid", "pick": "Real Madrid"})
+                assert not r.is_error
+                card = await c.call_tool("get_match_card", {"match": "Emelec"})
+                assert [x.type for x in card.content] == ["text", "image"]
+                late = await c.call_tool("advance_clock", {"to": "17:00"})
+                assert "settled" in json.loads(late.content[0].text)["say"]
+                bad = await c.call_tool("predict", {"member": "Dad", "match": "Real Madrid", "pick": "Real Madrid"})
+                assert bad.is_error and "already started" in bad.content[0].text
+        asyncio.run(run())

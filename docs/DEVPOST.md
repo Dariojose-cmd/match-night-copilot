@@ -20,7 +20,8 @@ We wanted the opposite: an assistant for the living room that knows the househol
 Match Night Copilot is a football companion for an Echo Show-style device:
 
 - **Guided first-time setup.** "Good morning, Alexa!" makes it introduce itself in one sentence and ask which leagues the family watches. Next it shows that day's teams as badges and asks for a favourite. Last, it shows *Things you can ask*. All of it is **remembered across sessions**.
-- **A plan for this household.** "What should we watch today?" puts the followed teams first, then the most even and goal-rich games, in kick-off order. Lists, plans and results only show the family's leagues, the teams they follow and any match someone predicted on. "Show me all matches" shows the rest.
+- **A plan for this household.** "What should we watch today?" puts the followed teams first, then the most even and goal-rich games, in kick-off order. Lists, plans and results only show the family's leagues, the teams they follow (even several at once, and teams with no match today) and any match someone predicted on. "Show me all matches" shows the rest.
+- **Smart rankings.** "Which match has the most goals?", "the most even?", "the biggest favourite?", "any derby today?" each bring a top-5 card. It knows the famous derbies (*clásicos*), from the Clásico del Astillero to El Clásico, and mentions them whenever one is on.
 - **Honest match insight.** The headline is always the **market's fair chance**, with the bookmaker margin removed by Shin's method. A small Poisson model is only a second opinion. The card also shows expected goals and likely scores.
 - **A family prediction league.** "Dad thinks Real Madrid wins, 80 percent sure" saves the pick with the market's fair chance at that moment. The host adds one *true* line from the live standings ("Maria is defending her title"). Predictions close at kick-off and **settle themselves** after the final whistle.
 - **Learning by playing.** The league is audited with our open-source library. It compares right picks with what the market expected, rates each member's calibration (over-confident or well calibrated) and gives a Brier score.
@@ -33,7 +34,7 @@ Match Night Copilot is a football companion for an Echo Show-style device:
 ## How we built it
 
 - **Self-hosted MCP server** with the official MCP Python SDK (`mcp` 2.3.0), served over **Streamable HTTP** and negotiating protocol **2026-07-28** (the track requires 2025-11-25 or later).
-  - It has **14 tools** with read-only and destructive annotations, server instructions for agents, and a ready-to-speak `say` sentence in every result.
+  - It has **15 tools** with read-only and destructive annotations, server instructions for agents, and a ready-to-speak `say` sentence in every result.
   - The household memory (leagues, followed teams, predictions, reminders, demo clock) lives in **SQLite**.
   - The cards are drawn with **Pillow**. Teams appear as initial badges, so no club trademarks are used.
 - **The agent**: **Claude Haiku 4.5 on Amazon Bedrock** through the Converse API with tool use, authenticated with a Bedrock API key.

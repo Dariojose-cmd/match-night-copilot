@@ -367,3 +367,42 @@ def test_reply_always_confirms_followed_teams():
     es = with_follow_confirmation("¡Todo listo!", r, "es")
     assert es.startswith("Listo, la familia sigue a Arsenal y Aucas. Aucas no juega hoy, pero lo recordaré.")
     assert with_follow_confirmation("ok", None) == "ok"
+
+
+def test_derbies_are_known_and_mentioned(env):
+    ds, st = env
+    assert core.derby_of("Barcelona SC", "Emelec")["name"] == "Clásico del Astillero"
+    assert core.derby_of("Real Madrid", "Barcelona")["name"] == "El Clásico"
+    assert core.derby_of("Real Madrid", "Barcelona SC") is None  # not the Spanish one
+    assert core.match_insight(ds, st, "Brighton vs Crystal Palace")["say"].startswith("It's a derby: the M23 derby!")
+    r = core.rank_matches(ds, st, "derbies")
+    assert [x["derby"] for x in r["ranking"]] == ["M23 derby", "Roses rivalry", "Clásico manabita"]  # kick-off order
+
+
+@pytest.mark.parametrize("by,first", [("most_goals", "Borussia Mönchengladbach vs 1899 Hoffenheim"),
+                                      ("fewest_goals", "Leones del Norte vs Emelec"),
+                                      ("most_even", "Delfin SC vs Manta FC"),
+                                      ("biggest_favourite", "Real Madrid vs Sevilla")])
+def test_rank_matches(env, by, first):
+    ds, st = env
+    r = core.rank_matches(ds, st, by)
+    assert r["ranking"][0]["match"] == first and len(r["ranking"]) == 5
+    assert r["say"].endswith("Want the full card of the first one?")
+    from copilot import cards
+    assert cards.ranking_card(r["ranking"], ds.teams, "07:30", r["title"], r["unit"])[:4] == b"\x89PNG"
+
+
+def test_rank_matches_respects_leagues_and_bad_input(env):
+    ds, st = env
+    core.set_leagues(ds, st, ["Serie A"])
+    r = core.rank_matches(ds, st, "derbies")
+    assert r["ranking"] == [] and "Derby della Madonnina" in r["famous_derbies"] and r["hidden_other_leagues"] > 0
+    with pytest.raises(core.CopilotError):
+        core.rank_matches(ds, st, "most_fouls")
+
+
+def test_no_betting_words_in_english():
+    from web.agent import no_betting_words
+    out = no_betting_words("Those are your best bets. Maria beat the odds; the odds favour Madrid.", "en")
+    assert out == "Those are your best picks. Maria beat the market; the chances favour Madrid."
+    assert no_betting_words("Alphabet is better", "en") == "Alphabet is better"

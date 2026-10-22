@@ -14,7 +14,7 @@ from typing import Optional
 
 from fairodds import Forecast, audit
 
-from copilot.data import MATCH_LENGTH, Dataset, Match
+from copilot.data import MATCH_LENGTH, Dataset, Match, _norm
 from copilot.model import predict
 from copilot.store import Store
 
@@ -72,7 +72,58 @@ def _summary(m: Match, now: datetime) -> dict:
            "status": status}
     if status == "finished":
         out["score"] = f"{m.result['home']}-{m.result['away']}"
+    derby = derby_of(m.home, m.away)
+    if derby:
+        out["derby"] = derby["name"]
     return out
+
+
+# --- derbies (clásicos) ----------------------------------------------------------------
+
+# Famous rivalries, each side with the names people (and our data) use. A fact list, not an opinion.
+DERBIES = [
+    # Ecuador
+    ("Clásico del Astillero", "LigaPro Ecuador", ("Barcelona SC",), ("Emelec",)),
+    ("Clásico capitalino", "LigaPro Ecuador", ("LDU Quito", "Liga de Quito", "Liga"), ("Aucas",)),
+    ("Clásico manabita", "LigaPro Ecuador", ("Delfin SC", "Delfin"), ("Manta FC", "Manta")),
+    # England
+    ("North London derby", "Premier League", ("Arsenal",), ("Tottenham", "Tottenham Hotspur", "Spurs")),
+    ("Merseyside derby", "Premier League", ("Liverpool",), ("Everton",)),
+    ("Manchester derby", "Premier League", ("Manchester United", "Man United"), ("Manchester City", "Man City")),
+    ("North-West derby", "Premier League", ("Manchester United", "Man United"), ("Liverpool",)),
+    ("M23 derby", "Premier League", ("Brighton",), ("Crystal Palace",)),
+    ("Roses rivalry", "Premier League", ("Leeds",), ("Manchester United", "Man United")),
+    # Spain
+    ("El Clásico", "La Liga", ("Real Madrid",), ("Barcelona", "FC Barcelona", "Barca")),
+    ("Madrid derby", "La Liga", ("Real Madrid",), ("Atletico Madrid", "Atletico")),
+    ("Seville derby", "La Liga", ("Sevilla",), ("Real Betis", "Betis")),
+    ("Basque derby", "La Liga", ("Athletic Club", "Athletic Bilbao"), ("Real Sociedad",)),
+    # Italy
+    ("Derby della Madonnina", "Serie A", ("AC Milan", "Milan"), ("Inter", "Inter Milan", "Internazionale")),
+    ("Derby della Capitale", "Serie A", ("Roma", "AS Roma"), ("Lazio",)),
+    ("Derby d'Italia", "Serie A", ("Juventus",), ("Inter", "Inter Milan", "Internazionale")),
+    ("Derby della Mole", "Serie A", ("Juventus",), ("Torino",)),
+    # Germany
+    ("Der Klassiker", "Bundesliga", ("Bayern Munich", "Bayern Munchen", "Bayern"), ("Borussia Dortmund", "Dortmund")),
+    ("Revierderby", "Bundesliga", ("Borussia Dortmund", "Dortmund"), ("Schalke 04", "Schalke")),
+    # France
+    ("Le Classique", "Ligue 1", ("Paris Saint Germain", "PSG"), ("Marseille",)),
+    ("Derby du Rhône", "Ligue 1", ("Lyon",), ("Saint Etienne",)),
+    ("Côte d'Azur derby", "Ligue 1", ("Nice",), ("Monaco",)),
+    # Mexico
+    ("Clásico Nacional", "Liga MX", ("America", "Club America"), ("Guadalajara", "Chivas")),
+    ("Clásico Regio", "Liga MX", ("Monterrey",), ("Tigres", "Tigres UANL")),
+    ("Clásico Capitalino", "Liga MX", ("America", "Club America"), ("Pumas", "Pumas UNAM")),
+]
+
+
+def derby_of(home: str, away: str) -> Optional[dict]:
+    h, a = _norm(home), _norm(away)
+    for name, league, side1, side2 in DERBIES:
+        s1, s2 = {_norm(x) for x in side1}, {_norm(x) for x in side2}
+        if (h in s1 and a in s2) or (h in s2 and a in s1):
+            return {"name": name, "league": league}
+    return None
 
 
 # --- the household's leagues ------------------------------------------------------
@@ -239,7 +290,9 @@ def match_insight(ds: Dataset, store: Store, query: str) -> dict:
     biggest = max(gaps, key=lambda k: abs(gaps[k]))
     form = {t: _form(ds, t) for t in (m.home, m.away)}
 
-    say = (f"The market makes it {pick_text(m, favourite)} at {_pct(f[favourite])}"
+    derby = derby_of(m.home, m.away)
+    say = ((f"It's a derby: the {derby['name']}! " if derby else "")
+           + f"The market makes it {pick_text(m, favourite)} at {_pct(f[favourite])}"
            + (f"; draw {_pct(f['draw'])}" if favourite != "draw" else "")
            + f". Expected goals {p.xg_home} to {p.xg_away}, over 2.5 goals {_pct(f.get('over_2_5', p.over_2_5))}.")
     if abs(gaps[biggest]) >= DISAGREEMENT:
@@ -280,7 +333,9 @@ def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
         goals = f.get("over_2_5", 0.5)
         follows = [t for t in (m.home, m.away) if t in followed]
         score = (10 if follows else 0) + balance + goals
-        reasons = ([f"you follow {' and '.join(follows)}"] if follows else []) \
+        derby = derby_of(m.home, m.away)
+        score += 0.6 if derby else 0
+        reasons = ([f"you follow {' and '.join(follows)}"] if follows else []) + ([derby["name"]] if derby else []) \
             + (["evenly matched"] if balance > 0.85 else []) + (["goals expected"] if goals > 0.58 else [])
         scored.append((score, m, reasons or ["a solid game"]))
     scored.sort(key=lambda s: -s[0])
@@ -291,6 +346,82 @@ def plan_match_night(ds: Dataset, store: Store, max_matches: int = 3) -> dict:
     say = "Today's plan: " + "; then ".join(
         f"{p['match']} at {spoken_time(m.kickoff)} ({p['why']})" for p, (_, m, _r) in zip(picks, chosen)) + "."
     return {"plan": picks, "say": say}
+
+
+RANKINGS = {  # by -> (title, what the number means)
+    "most_goals": ("Most goals expected", "chance of 3+ goals"),
+    "fewest_goals": ("Fewest goals expected", "chance of 2 goals or fewer"),
+    "most_even": ("Most even matches", "home vs away chance"),
+    "biggest_favourite": ("Biggest favourites", "chance to win"),
+    "derbies": ("Derbies today", "rivalry"),
+}
+
+
+def rank_matches(ds: Dataset, store: Store, by: str, everything: bool = False, limit: int = 5) -> dict:
+    """Matches still to finish, ranked: most / fewest goals expected, most even, biggest favourite, or derbies.
+    Uses the market's fair chances (the model's expected goals are shown alongside)."""
+    by = by.strip().lower().replace(" ", "_").replace("-", "_")
+    by = {"goals": "most_goals", "most_goal": "most_goals", "least_goals": "fewest_goals", "fewer_goals": "fewest_goals",
+          "even": "most_even", "closest": "most_even", "balanced": "most_even", "favourite": "biggest_favourite",
+          "favorite": "biggest_favourite", "biggest_favorite": "biggest_favourite", "derby": "derbies",
+          "classics": "derbies", "clasicos": "derbies", "rivalries": "derbies"}.get(by, by)
+    if by not in RANKINGS:
+        raise CopilotError("by must be one of: " + ", ".join(RANKINGS))
+    now = now_of(ds, store)
+    pool = ds.matches if everything else household_matches(ds, store)
+    left = [m for m in pool if m.status(now) != "finished"]
+    rows = []
+    for m in left:
+        f = m.market_fair
+        over = f.get("over_2_5")
+        if over is None:
+            over = predict(ds.league_ratings(m.league_id), m.home, m.away).over_2_5
+        p = predict(ds.league_ratings(m.league_id), m.home, m.away)
+        fav = "home" if f["home"] >= f["away"] else "away"
+        derby = derby_of(m.home, m.away)
+        if by == "most_goals":
+            key, value, shown = over, over, _pct(over)
+        elif by == "fewest_goals":
+            key, value, shown = 1 - over, 1 - over, _pct(1 - over)
+        elif by == "most_even":
+            key, value, shown = 1 - abs(f["home"] - f["away"]), None, f"{f['home'] * 100:.0f}% – {f['away'] * 100:.0f}%"
+        elif by == "biggest_favourite":
+            key, value, shown = f[fav], f[fav], _pct(f[fav])
+        else:
+            if not derby:
+                continue
+            key, value, shown = -m.kickoff.timestamp(), None, derby["name"]
+        xg = round(p.xg_home + p.xg_away, 1)
+        note = {"most_goals": f"model: {xg} goals", "fewest_goals": f"model: {xg} goals",
+                "biggest_favourite": f"{m.home if fav == 'home' else m.away} to win", "most_even": "home – away",
+                }.get(by, "")
+        rows.append((key, m, {**_summary(m, now), "value": shown, "bar": value, "note": note,
+                              "expected_goals": round(p.xg_home + p.xg_away, 1),
+                              "favourite": m.home if fav == "home" else m.away}))
+    rows.sort(key=lambda r: -r[0])
+    ranked = [r[2] for r in rows[:limit]]
+    title, unit = RANKINGS[by]
+    hidden = 0 if everything else sum(1 for m in ds.matches if m.status(now) != "finished") - len(left)
+    if not ranked:
+        say = ("No derby on this matchday" if by == "derbies" else "No matches left to rank on this matchday") + (
+            " in your leagues -- want me to look at every league?" if hidden else ".")
+        famous = [n for n, lg, *_ in DERBIES if not store.get_leagues() or lg in store.get_leagues()]
+        return {"by": by, "title": title, "ranking": [], "famous_derbies": famous, "hidden_other_leagues": hidden,
+                "say": say}
+    top, rest = ranked[0], ranked[1:3]
+    m0 = next(r[1] for r in rows if r[2] is top)
+    if by == "derbies":
+        say = (f"Today's derb{'y' if len(ranked) == 1 else 'ies'}: the {top['derby']}, {top['match']} at "
+               f"{spoken_time(m0.kickoff)}" + "".join(f"; the {r['derby']}, {r['match']}" for r in ranked[1:]) + ".")
+    else:
+        detail = {"most_goals": f"{top['value']} chance of three or more goals",
+                  "fewest_goals": f"{top['value']} chance of two goals or fewer",
+                  "most_even": f"{top['value'].replace(' – ', ' to ')} for home and away",
+                  "biggest_favourite": f"{top['favourite']} at {top['value']} to win"}[by]
+        say = f"{title}: {top['match']} at {spoken_time(m0.kickoff)}, {detail}" + (
+            f". Then {_and([r['match'] for r in rest])}" if rest else "") + "."
+    say += " Want the full card of the first one?"
+    return {"by": by, "title": title, "unit": unit, "ranking": ranked, "hidden_other_leagues": hidden, "say": say}
 
 
 # --- household memory ----------------------------------------------------------

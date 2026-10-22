@@ -25,6 +25,7 @@ Match Night Copilot remembers what this household cares about, plans what to wat
 | "We watch the Premier League and LigaPro" | It **remembers** the leagues. The teams playing today appear as badges, and it asks for a favourite. |
 | "Emelec" | It follows the team and shows **Things you can ask**. Setup is done and is remembered across sessions. |
 | "What should we watch today?" | An agentic plan: followed teams first, then the most even and goal-rich games. Shown in kick-off order. |
+| "Which match has the most goals?" · "Any derby today?" | A **top-5 ranking card**: most or fewest goals expected, most even, biggest favourite, or today's derbies (it knows the famous *clásicos*, from the Clásico del Astillero to El Clásico). It speaks the first one and offers its card. |
 | "Tell me about Leones del Norte against Emelec" | A match card: the **market's fair chances** (bookmaker margin removed), our Poisson model as a second opinion, expected goals and likely scores. |
 | "Dad thinks Real Madrid wins, 80 percent sure" | The prediction is saved with the market's fair chance. The host adds one true, playful line from the live standings ("Maria is defending her title"). |
 | "What did the family predict?" | Who picked what, in which match and at what time, plus where each pick stands: to play, live, right or wrong. |
@@ -44,6 +45,8 @@ It also works **in Spanish**: an EN | ES switch makes the agent listen and answe
 | Match card: market vs model | Prediction saved | Who picked what |
 | ![Half-time](docs/screenshots/08_halftime_reminder.png) | ![Results](docs/screenshots/09_results.png) | ![Champion](docs/screenshots/10_champion.png) |
 | Half-time reminder | Results + settled picks | Final standings: champion |
+| ![Most goals](docs/screenshots/11_most_goals.png) | ![Derbies](docs/screenshots/12_derbies.png) | ![Teams you follow](docs/screenshots/13_teams_you_follow.png) |
+| Ranking: most goals expected | Derbies today | Teams you follow, even with no match today |
 
 ---
 
@@ -51,7 +54,7 @@ It also works **in Spanish**: an EN | ES switch makes the agent listen and answe
 
 - **It keeps state across sessions.** The household's leagues, followed teams, predictions and reminders live in SQLite behind the MCP server. Tomorrow it still knows the family supports Emelec and only watches two leagues.
 - **It acts on its own.** Predictions settle themselves when matches end. Reminders fire with the half-time score. The plan ranks matches for this household. A finished matchday triggers the "who won?" question.
-- **It is built for a screen.** Fourteen tools return 1280×720 cards (Echo Show style), and the voice *complements* the card in one or two sentences instead of reading it out. Several cards in one turn become a carousel. Earcons give device-like feedback.
+- **It is built for a screen.** Fifteen tools return 1280×720 cards (Echo Show style), and the voice *complements* the card in one or two sentences instead of reading it out. Several cards in one turn become a carousel. Earcons give device-like feedback.
 - **It is honest about probabilities.** The market's fair chance (Shin de-vig) is always the headline and the model is only a second opinion. The family league is audited with the open-source `fair-odds-audit`, which reports right picks vs. the market's expectation, calibration ("over-confident" / "well calibrated") and the Brier score.
 - **It has guardrails in code, not just in the prompt.** It never follows a team unless the user asked. It never mentions a prediction the server rejected. Spoken replies are stripped of markdown, and betting vocabulary is filtered out in Spanish.
 
@@ -72,7 +75,7 @@ It also works **in Spanish**: an EN | ES switch makes the agent listen and answe
                                                               ▼  (protocol 2026-07-28)
                                                ┌───────────────────────────────┐
                                                │ copilot/server.py  MCP server │
-                                               │ 14 tools · instructions       │
+                                               │ 15 tools · instructions       │
                                                │ copilot/core.py   logic       │
                                                │ copilot/cards.py  Pillow cards│
                                                │ copilot/store.py  SQLite      │
@@ -89,7 +92,7 @@ It also works **in Spanish**: an EN | ES switch makes the agent listen and answe
 
 | Group | Tools |
 |---|---|
-| Read | `get_matches` (team / league / status / everything), `get_match_insight`, `get_match_card`, `daily_briefing`, `what_can_i_ask` |
+| Read | `get_matches` (team / league / status / everything), `get_match_insight`, `get_match_card`, `rank_matches` (most / fewest goals, most even, biggest favourite, derbies), `daily_briefing`, `what_can_i_ask` |
 | Remember | `set_leagues`, `follow_team`, `predict`, `set_reminder` |
 | Act | `plan_match_night`, `get_predictions`, `family_scoreboard`, `advance_clock` (demo), `reset_demo` (demo) |
 

@@ -9,7 +9,7 @@
 |---|---|
 | **Amazon Bedrock** (Converse API with tool use, Bedrock API keys, cross-region inference profile `us.anthropic.claude-haiku-4-5-20251001-v1:0`, region us-east-2) | The agent's brain at runtime. Every utterance runs a tool-use loop against our MCP server. |
 | **Claude Haiku 4.5** (on Bedrock) | Understanding requests, choosing MCP tools, and speaking short replies in English and Spanish. |
-| **Model Context Protocol**: official Python SDK `mcp` 2.3.0, Streamable HTTP, protocol 2026-07-28 | Our self-hosted MCP server (14 tools, annotations, server instructions, image content). The backend also uses the SDK's client to connect to it. |
+| **Model Context Protocol**: official Python SDK `mcp` 2.3.0, Streamable HTTP, protocol 2026-07-28 | Our self-hosted MCP server (15 tools, annotations, server instructions, image content). The backend also uses the SDK's client to connect to it. |
 | **AWS Billing / Budgets** | A budget alert to keep the hackathon spend safe. |
 | Web Speech API, Web Audio API (browser) | Voice in and out, and earcons in the Alexa+ simulation. |
 

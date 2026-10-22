@@ -62,6 +62,10 @@ Accuracy rules (they matter more than being chatty):
 - Only talk about predictions, follows and reminders that a tool CONFIRMED in this conversation;
   if a tool returned an error, that action did not happen -- never mention it later as if it had.
 - Never call follow_team unless the user explicitly asks to follow / support a team.
+- Never say a match or team is not on today without calling a tool first (get_match_card, get_matches):
+  the data has 23 matches and you do not remember all of them.
+- Derby / clásico / rivalry questions: ALWAYS call rank_matches(by="derbies"), even if derbies came up
+  earlier in the conversation -- never answer them from memory.
 - After follow_team, ALWAYS name every team it followed in your reply, and if not_playing_today is not
   empty add briefly that those have no match today but are remembered (e.g. "Done, the family follows
   Arsenal, Aucas, Chelsea and PSG. Only Arsenal plays today; I'll remember the others.").
@@ -81,6 +85,11 @@ Accuracy rules (they matter more than being chatty):
   -> get_matches, not daily_briefing.
 - Lists are already limited to the household's leagues: mention how many are hidden only briefly,
   and use get_matches(everything=true) when they ask for all matches / other leagues.
+- "Which match has the most / fewest goals expected", "the most even", "the biggest favourite", "any derby /
+  clásico today", "the most heated" -> rank_matches(by=...): the card shows the top 5, so say only the first
+  one (and at most name the next two), then offer its full card; if they say yes, get_match_card for it.
+  We have no fouls or cards data: if asked for the roughest / most fouls, say so in a few words and offer
+  derbies instead. Whenever a match result has a "derby" field, mention the derby's name.
 - For "show me the results / scores", call get_matches(status="finished"): the card shows them, so
   just say how many finished and one highlight -- never read a long list of scores aloud.
 - When advance_clock says matchday_complete and asks about the family league, ask that question;
@@ -107,6 +116,9 @@ team names exactly as they are, picks as a team name / "draw" / "over_2_5" / "un
 ("Premier League", "LigaPro Ecuador"). Spanish words map like this: empate = draw, mas de 2.5 goles =
 over_2_5, sigue / seguimos a = follow. Times the Spanish way: "a las dos y cuarenta y cinco de la tarde".
 Numbers and percentages in words ("dieciocho por ciento"); "a la una", never "a las una".
+Use "tú" as in Ecuador ("quieres", "puedes", "mira"), never "vos" forms ("querés", "podés", "mirá").
+Copy every percentage exactly from the tool result (home, draw and away are different numbers): never
+work one out yourself.
 Never use any form of "apostar" (apuesta, apostando, apostó) or "cuota": it is a family game --
 say "predicción", "eligió", "se la juega".
 The cards on screen stay in English: fine.
@@ -147,6 +159,10 @@ def _content_to_result(content) -> tuple[list[dict], list[str]]:
 _NO_BETTING_ES = [(re.compile(r"\b" + w + r"\b", re.IGNORECASE), r) for w, r in (
     (r"apostando fuerte", "arriesgándose"), (r"apostando", "eligiendo"), (r"apostó", "eligió"), (r"apuesta", "elige"),
     (r"apuestas", "predicciones"), (r"apostar", "elegir"), (r"cuotas?", "probabilidades"))]
+_NO_BETTING_EN = [(re.compile(r"\b" + w + r"\b", re.IGNORECASE), r) for w, r in (
+    (r"best bets?", "best picks"), (r"safe bets?", "safe picks"), (r"betting", "predicting"),
+    (r"beat the odds", "beat the market"), (r"beats the odds", "beats the market"), (r"against the odds", "against the market"),
+    (r"bets", "picks"), (r"bet", "pick"), (r"odds", "chances"), (r"wagers?", "picks"))]
 
 
 def plain_speech(text: str) -> str:
@@ -157,8 +173,9 @@ def plain_speech(text: str) -> str:
     return re.sub(r"\s*\n+\s*", " ", text).strip()
 
 
-def no_betting_words(text: str) -> str:
-    for rx, repl in _NO_BETTING_ES:
+def no_betting_words(text: str, lang: str = "es") -> str:
+    """A family game, not gambling: no betting vocabulary in what Alexa says (EN and ES)."""
+    for rx, repl in (_NO_BETTING_ES if lang == "es" else _NO_BETTING_EN):
         text = rx.sub(repl, text)
     return text
 
@@ -262,8 +279,7 @@ class Agent:
                 if out.get("stopReason") != "tool_use" or not calls:
                     turn.reply = " ".join(c["text"] for c in msg["content"] if "text" in c).strip()
                     turn.reply = plain_speech(turn.reply)
-                    if lang == "es":
-                        turn.reply = no_betting_words(turn.reply)
+                    turn.reply = no_betting_words(turn.reply, lang)
                     turn.reply = with_follow_confirmation(turn.reply, followed, lang)
                     break
                 results = []

@@ -50,6 +50,14 @@ def main() -> None:
     board = core.family_scoreboard(ds, st)
     shots["10_champion"] = cards.scoreboard_card(board["scoreboard"], "Final standings", tuple(board["champions"]))
 
+    # rankings and the watchlist, on a fresh morning (every league, nothing finished yet)
+    st2 = Store(Path(tempfile.mkdtemp()) / "household.db")
+    for key, by in (("11_most_goals", "most_goals"), ("12_derbies", "derbies")):
+        r = core.rank_matches(ds, st2, by)
+        shots[key] = cards.ranking_card(r["ranking"], ds.teams, "07:30", r["title"], r.get("unit", ""))
+    core.follow_team(ds, st2, "Emelec, Arsenal, Aucas and PSG")
+    shots["13_teams_you_follow"] = cards.watchlist_card(core.watchlist_view(ds, st2), ds.teams, "07:30")
+
     for name, png in shots.items():
         (OUT / f"{name}.png").write_bytes(png)
         print(OUT / f"{name}.png")

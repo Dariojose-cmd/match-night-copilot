@@ -547,3 +547,48 @@ def help_card(examples: list[dict], followed: tuple[str, ...] = ()) -> bytes:
         f_q, txt = _shrink(d, f"“{e['say_this']}”", 32, True, tw - 56, 18)
         d.text((x + 28, y + 104), txt, font=f_q, fill=TEXT, anchor="lm")
     return _png(img)
+
+
+def ranking_card(ranking: list[dict], teams: dict, now: str, title: str, unit: str = "") -> bytes:
+    """Top matches for one question (most goals, most even, biggest favourite, derbies), #1 in gold."""
+    img, d = _canvas()
+    d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
+    is_derby = bool(ranking) and ranking[0].get("derby") == ranking[0]["value"]
+    sub = ("Famous rivalries on this matchday, in kick-off order." if is_derby else
+           f"{unit[:1].upper() + unit[1:]}, from the market's fair chances (bookmaker margin removed).")
+    d.text((48, 112), _fit(d, sub, _font(24), W - 96), font=_font(24), fill=MUTED, anchor="ls")
+    if not ranking:
+        d.text((W / 2, 400), "Nothing to rank right now", font=_font(40, True), fill=MUTED, anchor="mm")
+    for i, r in enumerate(ranking[:5]):
+        y, h = 140 + i * 114, 102
+        first = i == 0
+        d.rounded_rectangle((48, y, W - 48, y + h), radius=20, fill=(52, 42, 12) if first else PANEL,
+                            outline=GOLD if first else EDGE, width=3 if first else 2)
+        cy = y + h // 2
+        d.ellipse((70, cy - 20, 110, cy + 20), fill=GOLD if first else TRACK)
+        d.text((90, cy + 1), str(i + 1), font=_font(22, True), fill=BG if first else TEXT, anchor="mm")
+        home, away = r["match"].split(" vs ")
+        _badge(d, 156, cy, 28, teams[home]["short"], teams[home]["color"])
+        _badge(d, 220, cy, 28, teams[away]["short"], teams[away]["color"])
+        f_m, txt = _shrink(d, r["match"], 32, True, 600, 20)
+        d.text((272, cy - 16), txt, font=f_m, fill=TEXT, anchor="lm")
+        when = "LIVE" if r["status"] == "live" else r["kickoff"]
+        line = f"{r['league']} · {when}" + (f" · {r['derby']}" if r.get("derby") and not is_derby else "")
+        d.text((272, cy + 22), _fit(d, line, _font(22), 600), font=_font(22),
+               fill=GOLD if r.get("derby") and not is_derby else ACCENT, anchor="lm")
+        right = W - 80
+        if is_derby:
+            f_v, val = _shrink(d, r["value"], 30, True, 330, 18)
+            d.text((right, cy), val, font=f_v, fill=GOLD if first else TEXT, anchor="rm")
+            continue
+        d.text((right, cy - 12), r["value"], font=_font(38, True), fill=GOLD if first else TEXT, anchor="rm")
+        if r.get("bar") is not None:
+            d.rounded_rectangle((right - 180, cy + 20, right, cy + 30), radius=5, fill=TRACK)
+            d.rounded_rectangle((right - 180, cy + 20, right - 180 + max(10, 180 * r["bar"]), cy + 30), radius=5,
+                                fill=GOLD if first else ACCENT)
+            if r.get("note"):
+                d.text((right - 200, cy + 25), r["note"], font=_font(20), fill=MUTED, anchor="rm")
+        elif r.get("note"):
+            d.text((right, cy + 25), r["note"], font=_font(20), fill=MUTED, anchor="rm")
+    return _png(img)

@@ -30,6 +30,7 @@ Speak like a friendly sports analyst, short and clear (answers are read aloud).
 - Probabilities: always lead with the MARKET's fair chance (bookmaker margin removed);
   mention the model only as a second opinion. Never present them as betting advice.
 - Use plan_match_night for "what should we watch", get_match_insight for one match,
+  rank_matches for "most / fewest goals", "most even", "biggest favourite", "any derby / clásico today",
   get_match_card when the user wants to SEE it (screen devices).
 - daily_briefing for "good morning" / "what's on today"; set_leagues when the family says which
   leagues they watch (matches, plan and results then show only those, plus followed teams).
@@ -100,6 +101,19 @@ def plan_match_night(max_matches: int = 3) -> list:
     result = _run(core.plan_match_night, max_matches=max_matches)
     now = core.now_of(ds, store).strftime("%H:%M")
     return [result, Image(data=cards.plan_card(result["plan"], ds.teams, now), format="png")]
+
+
+@mcp.tool(annotations=READ)
+def rank_matches(by: str, everything: bool = False) -> list:
+    """Rank the matches still to finish and show the top 5 on a card. `by` is one of:
+    most_goals, fewest_goals, most_even, biggest_favourite, derbies (famous rivalries / clásicos).
+    Limited to the household's leagues unless everything=true. The result also lists the famous derbies
+    of their leagues when none is on today. There is no fouls / cards data: for "the roughest / most heated
+    match" use derbies."""
+    result = _run(core.rank_matches, by, everything=everything)
+    now = core.now_of(ds, store).strftime("%H:%M")
+    card = cards.ranking_card(result["ranking"], ds.teams, now, result["title"], result.get("unit", ""))
+    return [result, Image(data=card, format="png")]
 
 
 @mcp.tool(annotations=READ)

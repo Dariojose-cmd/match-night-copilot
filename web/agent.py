@@ -33,7 +33,10 @@ MAX_HISTORY_MESSAGES = 16
 # follow_team changes the household's memory: it only runs when the user's own words ask for it
 # (QA v2: the model followed Juventus, Lazio and Emelec from a sentence that only mentioned them).
 FOLLOW_INTENT = re.compile(r"\b(follow\w*|unfollow\w*|support\w*|fans?|cheer\w*|root(ing)? for|watchlist|"
-                           r"favou?rite team|our team|stop following)\b", re.IGNORECASE)
+                           r"favou?rite team|our team|stop following|"
+                           # Spanish: sigue / seguir / sigan / deja de seguir, apoyamos, hinchas, somos de, favorito
+                           r"sig(o|a|as|an|ue|uen|amos)|segui\w*|seguí\w*|apoy\w*|hincha\w*|somos (de|del|hinchas)|favorito\w*|nuestro equipo)\b",
+                           re.IGNORECASE)
 
 VOICE_STYLE = """\
 You are the voice of an Alexa+ device in a family living room, powered by the Match Night Copilot tools.
@@ -69,8 +72,22 @@ Accuracy rules (they matter more than being chatty):
 - Do not invent a confidence: only say "X percent sure" if the user said it.
 - picks_above_market_expectation is a number of picks (e.g. +0.8 picks), never a percentage.
 - When a message asks several things, answer each of them (briefly).
+- "How is the family league going / who's winning" -> ALWAYS call family_scoreboard (it shows the card),
+  even if you think you know: never answer it from memory.
 - Say times the way people do: "two forty-five pm", never "fourteen forty-five".
 Today is the demo matchday; the household's clock is controlled by the advance_clock tool.
+"""
+
+SPANISH = """
+LANGUAGE: the family speaks Spanish. Always answer in natural Latin American Spanish (Ecuador), even though
+tool results are in English: translate their `say` sentences. Tool arguments stay as the tools expect:
+team names exactly as they are, picks as a team name / "draw" / "over_2_5" / "under_2_5", leagues by name
+("Premier League", "LigaPro Ecuador"). Spanish words map like this: empate = draw, mas de 2.5 goles =
+over_2_5, sigue / seguimos a = follow. Times the Spanish way: "a las dos y cuarenta y cinco de la tarde".
+Numbers and percentages in words ("dieciocho por ciento"); "a la una", never "a las una".
+Never use any form of "apostar" (apuesta, apostando, apostó) or "cuota": it is a family game --
+say "predicción", "eligió", "se la juega".
+The cards on screen stay in English: fine.
 """
 
 
@@ -104,6 +121,18 @@ def _content_to_result(content) -> tuple[list[dict], list[str]]:
     return blocks or [{"text": "(no content)"}], images
 
 
+# A family game, never betting: the model sometimes says "apostando fuerte" even when told not to.
+_NO_BETTING_ES = [(re.compile(r"\b" + w + r"\b", re.IGNORECASE), r) for w, r in (
+    (r"apostando fuerte", "arriesgándose"), (r"apostando", "eligiendo"), (r"apostó", "eligió"), (r"apuesta", "elige"),
+    (r"apuestas", "predicciones"), (r"apostar", "elegir"), (r"cuotas?", "probabilidades"))]
+
+
+def no_betting_words(text: str) -> str:
+    for rx, repl in _NO_BETTING_ES:
+        text = rx.sub(repl, text)
+    return text
+
+
 class Agent:
     def __init__(self) -> None:
         token = os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
@@ -125,7 +154,7 @@ class Agent:
             raise RuntimeError(f"Bedrock error {r.status_code}: {r.text[:300]}")
         return r.json()
 
-    async def ask(self, session_id: str, text: str, on_event: Optional[EventFn] = None) -> Turn:
+    async def ask(self, session_id: str, text: str, on_event: Optional[EventFn] = None, lang: str = "en") -> Turn:
         """One user turn. `on_event` (optional) receives live progress for the screen:
         {"type": "thinking"}, {"type": "tool_start", name, input},
         {"type": "tool_end", name, ms, error, image?}."""
@@ -136,20 +165,20 @@ class Agent:
         messages = self.history.setdefault(session_id, [])
         start = len(messages)
         try:
-            return await self._ask(session_id, messages, text, emit)
+            return await self._ask(session_id, messages, text, emit, lang)
         except Exception:
             # A turn that fails half-way (network, Bedrock) could leave a toolUse without its
             # toolResult, which Bedrock rejects on the next call: drop the whole turn.
             del messages[start:]
             raise
 
-    async def _ask(self, session_id: str, messages: list[dict], text: str, emit) -> Turn:
+    async def _ask(self, session_id: str, messages: list[dict], text: str, emit, lang: str = "en") -> Turn:
         messages.append({"role": "user", "content": [{"text": text}]})
         turn = Turn(reply="")
         async with Client(MCP_URL) as mcp:
             listed = await mcp.list_tools()
             instructions = mcp.instructions or ""  # the server's own guidance for agents
-            system = VOICE_STYLE + "\n" + instructions
+            system = VOICE_STYLE + (SPANISH if lang == "es" else "") + "\n" + instructions
             tools = _tool_specs(listed.tools)
             for _ in range(MAX_TOOL_ROUNDS):
                 await emit({"type": "thinking"})
@@ -159,6 +188,8 @@ class Agent:
                 calls = [c["toolUse"] for c in msg["content"] if "toolUse" in c]
                 if out.get("stopReason") != "tool_use" or not calls:
                     turn.reply = " ".join(c["text"] for c in msg["content"] if "text" in c).strip()
+                    if lang == "es":
+                        turn.reply = no_betting_words(turn.reply)
                     break
                 results = []
                 for call in calls:

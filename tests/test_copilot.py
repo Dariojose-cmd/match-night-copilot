@@ -153,6 +153,8 @@ class TestQaV2:
         ("We support Emelec, follow them", True), ("Follow Lazio", True), ("we're big Juventus fans", True),
         ("Stop following Emelec", True),
         ("Maria says Lazio beats Juventus and what time is Emelec?", False), ("Show me Emelec", False),
+        ("Sigue a Emelec", True), ("Somos hinchas de Liga de Quito", True), ("Apoyamos al Barcelona", True),
+        ("Papá cree que gana el Real Madrid, ochenta por ciento seguro", False), ("Muéstrame el siguiente partido", False),
     ])
     def test_follow_team_needs_the_users_words(self, text, allowed):
         from web.agent import FOLLOW_INTENT
@@ -202,7 +204,9 @@ class TestHouseholdLeagues:
 
     @pytest.mark.parametrize("said,league", [("Premier", "Premier League"), ("the English league", "Premier League"),
                                              ("ecuadorian", "LigaPro Ecuador"), ("LigaPro", "LigaPro Ecuador"),
-                                             ("serie a", "Serie A"), ("Mexican football", "Liga MX")])
+                                             ("serie a", "Serie A"), ("Mexican football", "Liga MX"),
+                                             ("la liga inglesa", "Premier League"), ("la ecuatoriana", "LigaPro Ecuador"),
+                                             ("fútbol italiano", "Serie A")])
     def test_league_names_as_people_say_them(self, env, said, league):
         assert core.resolve_league(env[0], said) == league
 
@@ -235,3 +239,36 @@ class TestHouseholdLeagues:
         assert len(core.list_matches(ds, st)["matches"]) == len(ds.matches)
         core.set_leagues(ds, st, ["Premier"]); st.reset()
         assert st.get_leagues() == []
+
+
+class TestPredictionList:
+    def test_list_shows_matches_kickoffs_and_state(self, env):
+        ds, st = env
+        core.make_prediction(ds, st, "maria", "Juventus", "Lazio")
+        core.make_prediction(ds, st, "dad", "Real Madrid", "Real Madrid")
+        out = core.list_predictions(ds, st)
+        assert [p["member"] for p in out["predictions"]] == ["Maria", "Dad"]       # by kick-off: 13:45, then 14:00
+        assert all(p["state"] == "pending" and p["kickoff"] for p in out["predictions"])
+        assert "Juventus vs Lazio" in out["say"] and "None has been played yet" in out["say"]
+        core.advance_clock(ds, st, to="17:00")
+        done = core.list_predictions(ds, st)["predictions"]
+        assert {p["state"] for p in done} == {"right"} and all(p["score"] for p in done)
+
+    def test_scoreboard_before_any_result_shows_the_picks(self, tmp_path, monkeypatch):
+        import copilot.server as server
+        monkeypatch.setattr(server, "store", Store(tmp_path / "h.db"))
+
+        async def run():
+            async with Client(server.mcp) as c:
+                await c.call_tool("predict", {"member": "Dad", "match": "Real Madrid", "pick": "Real Madrid"})
+                r = await c.call_tool("family_scoreboard", {})
+                assert "Dad picked Real Madrid win" in json.loads(r.content[0].text)["say"]
+                r = await c.call_tool("get_predictions", {})
+                assert [x.type for x in r.content] == ["text", "image"]
+        asyncio.run(run())
+
+
+def test_spanish_replies_never_talk_about_betting():
+    from web.agent import no_betting_words
+    out = no_betting_words("María apostando fuerte; Papá apuesta por el Madrid. Ya tienen sus apuestas.")
+    assert "apost" not in out.lower() and "apuest" not in out.lower()

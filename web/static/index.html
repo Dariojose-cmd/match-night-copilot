@@ -21,6 +21,9 @@
   .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:0 4px 10px; font-size:14px; color:#cfe8ff; }
   .topbar .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good); margin-right:6px; }
   #status { color:var(--muted); white-space:nowrap; }
+  .lang { display:inline-flex; border:1px solid #2a3756; border-radius:999px; overflow:hidden; margin-left:10px; vertical-align:middle; }
+  .lang button { background:transparent; color:var(--muted); border:0; padding:3px 10px; font-size:12px; font-weight:700; cursor:pointer; }
+  .lang button.on { background:var(--alexa2); color:#fff; }
   .screen { position:relative; aspect-ratio:16/9; background:var(--screen); border-radius:14px; overflow:hidden; }
   .screen img.card { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:fade .35s ease; }
   .view { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:6%; text-align:center; animation:fade .35s ease; }
@@ -97,7 +100,7 @@
 <main>
   <section id="left">
     <div class="device" id="device">
-      <div class="topbar"><span><span class="dot"></span>Demo time <b id="pill">--:--</b> · Sat 18 Oct</span><span id="status">Ready</span></div>
+      <div class="topbar"><span><span class="dot"></span>Demo time <b id="pill">--:--</b> · Sat 18 Oct</span><span><span id="status">Ready</span><span class="lang" title="Language of the conversation"><button id="lang-en">EN</button><button id="lang-es">ES</button></span></span></div>
       <div class="screen" id="screen">
         <div class="view idle" id="idle"><div class="time" id="clock">--:--</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div></div>
       </div>
@@ -128,24 +131,48 @@ const $ = (id) => document.getElementById(id);
 const screen = $("screen");
 let session = null, busy = false, turnNo = 0, lastText = "";
 const MAX_TURNS_SHOWN = 12;
-const SUGGESTIONS = [
-  "Good morning, Alexa!",
-  "We watch the Premier League and LigaPro",
-  "What should we watch today?",
-  "We support Emelec, follow them",
-  "Show me Leones del Norte against Emelec",
-  "Dad thinks Real Madrid wins, 80 percent sure",
-  "Maria says Lazio beats Juventus",
-  "Remind us at half-time of the Emelec game",
-  "Fast-forward to 5 pm",
-  "How did the family do?",
-];
-for (const s of SUGGESTIONS) { const c = document.createElement("button"); c.className = "chip"; c.textContent = s; c.onclick = () => send(s); $("chips").appendChild(c); }
+const SUGGESTIONS = {
+  en: ["Good morning, Alexa!", "We watch the Premier League and LigaPro", "What should we watch today?",
+       "We support Emelec, follow them", "Show me Leones del Norte against Emelec",
+       "Dad thinks Real Madrid wins, 80 percent sure", "Maria says Lazio beats Juventus",
+       "What did the family predict today?", "Remind us at half-time of the Emelec game", "Fast-forward to 5 pm",
+       "How did the family do?"],
+  es: ["¡Buenos días, Alexa!", "Vemos la Premier League y la LigaPro", "¿Qué partidos vemos hoy?",
+       "Somos hinchas de Emelec, síguelo", "Muéstrame Leones del Norte contra Emelec",
+       "Papá cree que gana el Real Madrid, 80 por ciento seguro", "María dice que Lazio le gana a la Juventus",
+       "¿Qué predijo la familia hoy?", "Avísanos en el medio tiempo del partido de Emelec", "Adelanta a las 5 de la tarde",
+       "¿Cómo le fue a la familia?"],
+};
+const UI = {
+  en: { ready:"Ready", listening:"Listening…", thinking:"Thinking…", speaking:"Speaking… (click anything to interrupt)",
+        placeholder:"…or type to Alexa", send:"Send", restart:"Restart demo", confirm:"Click again to restart",
+        hello:'Say "Good morning, Alexa!"', restarted:'Demo restarted. Say "Good morning, Alexa!"',
+        missed:"I didn't catch that.", wait:"One moment… still answering", offline:"I can't reach the Copilot backend right now.",
+        retry:"Retry", tts:"en-US", sr:"en-US" },
+  es: { ready:"Lista", listening:"Escuchando…", thinking:"Pensando…", speaking:"Hablando… (toca cualquier cosa para interrumpir)",
+        placeholder:"…o escríbele a Alexa", send:"Enviar", restart:"Reiniciar demo", confirm:"Toca otra vez para reiniciar",
+        hello:'Di "¡Buenos días, Alexa!"', restarted:'Demo reiniciada. Di "¡Buenos días, Alexa!"',
+        missed:"No te entendí.", wait:"Un momento… sigo respondiendo", offline:"No puedo conectar con el Copilot ahora mismo.",
+        retry:"Reintentar", tts:"es-US", sr:"es-EC" },
+};
+let LANG = "en";
+try { if (localStorage.getItem("mnc-lang") === "es") LANG = "es"; } catch {}
+const T = (k) => UI[LANG][k];
+function setLang(l) {
+  LANG = l; try { localStorage.setItem("mnc-lang", l); } catch {}
+  document.documentElement.lang = l;
+  $("lang-en").classList.toggle("on", l === "en"); $("lang-es").classList.toggle("on", l === "es");
+  $("chips").innerHTML = "";
+  for (const s of SUGGESTIONS[l]) { const c = document.createElement("button"); c.className = "chip"; c.textContent = s; c.onclick = () => send(s); $("chips").appendChild(c); }
+  $("text").placeholder = T("placeholder"); $("sendbtn").textContent = T("send"); $("reset").textContent = T("restart");
+  $("retry").textContent = T("retry"); if (!busy) $("status").textContent = T("ready");
+  if (!$("you").textContent) $("said").textContent = T("hello");
+}
+$("lang-en").onclick = () => setLang("en"); $("lang-es").onclick = () => setLang("es");
 
-const STATUS = { listening:"Listening…", thinking:"Thinking…", speaking:"Speaking… (click anything to interrupt)" };
 function setState(s) {
   document.body.classList.remove("listening","thinking","speaking"); if (s) document.body.classList.add(s);
-  $("status").textContent = STATUS[s] || "Ready";
+  $("status").textContent = s ? T(s) : T("ready");
 }
 function setBusy(b) { busy = b; document.body.classList.toggle("busy", b); }
 function clearScreen() { screen.querySelectorAll("img.card, .view").forEach(n => n.remove()); }
@@ -195,8 +222,11 @@ function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;",
 function speak(text) {
   return new Promise(res => {
     if (!("speechSynthesis" in window) || !text) return res();
-    const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 1.03;
-    const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang) && /female|samantha|aria|jenny|google us/i.test(v.name));
+    const u = new SpeechSynthesisUtterance(text); u.lang = T("tts"); u.rate = 1.03;
+    const voices = speechSynthesis.getVoices();
+    const v = LANG === "es"
+      ? (voices.find(v => /^es[-_](US|MX|419|EC|CO)/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang)))
+      : voices.find(v => /en-US/.test(v.lang) && /female|samantha|aria|jenny|google us/i.test(v.name));
     if (v) u.voice = v;
     u.onend = res; u.onerror = res; setState("speaking"); speechSynthesis.speak(u);
   });
@@ -212,15 +242,15 @@ let resetArmed = null;
 $("reset").onclick = async () => {
   if (busy) return;
   if (!resetArmed) {
-    $("reset").classList.add("confirm"); $("reset").textContent = "Click again to restart";
-    resetArmed = setTimeout(() => { $("reset").classList.remove("confirm"); $("reset").textContent = "Restart demo"; resetArmed = null; }, 3500);
+    $("reset").classList.add("confirm"); $("reset").textContent = T("confirm");
+    resetArmed = setTimeout(() => { $("reset").classList.remove("confirm"); $("reset").textContent = T("restart"); resetArmed = null; }, 3500);
     return;
   }
-  clearTimeout(resetArmed); resetArmed = null; $("reset").classList.remove("confirm"); $("reset").textContent = "Restart demo";
+  clearTimeout(resetArmed); resetArmed = null; $("reset").classList.remove("confirm"); $("reset").textContent = T("restart");
   stopSpeaking(); setBusy(true);
   try { await fetch("/api/reset", { method:"POST" }); } finally { setBusy(false); }
   session = null; turnNo = 0; $("calls").innerHTML = ""; $("retry").style.display = "none";
-  $("you").textContent = ""; $("said").textContent = 'Demo restarted. Say "What should we watch today?"';
+  $("you").textContent = ""; $("said").textContent = T("restarted");
   await refreshClock(); showIdle();
 };
 
@@ -238,15 +268,15 @@ function addCall(sep, ev) {
   last.after(d); return d;
 }
 async function send(text) {
-  text = (text || "").trim().replace(/^(hey\s+)?alexa[,\s]*/i, "");
+  text = (text || "").trim().replace(/^(hey\s+|oye\s+)?alexa[,\s]*/i, "");
   if (!text) return;
-  if (busy) { $("status").textContent = "One moment… still answering"; return; }
+  if (busy) { $("status").textContent = T("wait"); return; }
   stopSpeaking();                                  // a new request interrupts the voice
   setBusy(true); lastText = text; $("retry").style.display = "none";
   $("you").textContent = `“${text}”`; $("said").textContent = "…"; setState("thinking");
   const sep = startTurn(); const running = []; let shownImage = false, reply = "", failed = false;
   try {
-    const r = await fetch("/api/chat/stream", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session, text }) });
+    const r = await fetch("/api/chat/stream", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session, text, lang: LANG }) });
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", done = null;
     while (!done) {
       const { value, done: end } = await reader.read(); if (end) break;
@@ -269,7 +299,7 @@ async function send(text) {
     if (done.error) { failed = true; console.warn(done.error); }
     $("said").textContent = reply;
     if (!shownImage && reply && !failed) { showAnswer(reply); $("said").textContent = ""; }  // on screen once, not twice
-  } catch (e) { failed = true; reply = ""; $("said").textContent = "I can't reach the Copilot backend right now."; console.warn(e); }
+  } catch (e) { failed = true; reply = ""; $("said").textContent = T("offline"); console.warn(e); }
   finally { setBusy(false); setState(null); refreshClock(); }
   if (failed) { $("retry").style.display = "inline-block"; return; }
   await speak(reply); setState(null);
@@ -284,12 +314,12 @@ let rec = null;
 function listen() {
   if (!SR || busy) return;
   stopSpeaking();
-  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec = new SR(); rec.lang = T("sr"); rec.interimResults = true; rec.maxAlternatives = 1;
   let finalText = "";
-  rec.onstart = () => { setState("listening"); $("you").textContent = ""; $("said").textContent = "Listening…"; };
+  rec.onstart = () => { setState("listening"); $("you").textContent = ""; $("said").textContent = T("listening"); };
   rec.onresult = (e) => { let t = ""; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalText = t; } $("said").textContent = t; };
   rec.onerror = () => setState(null);
-  rec.onend = () => { setState(null); if (finalText) send(finalText); else if (!busy) $("said").textContent = "I didn't catch that."; };
+  rec.onend = () => { setState(null); if (finalText) send(finalText); else if (!busy) $("said").textContent = T("missed"); };
   rec.start();
 }
 $("mic").onclick = listen;
@@ -297,6 +327,7 @@ $("mic").onclick = listen;
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && document.activeElement === document.body) { e.preventDefault(); listen(); }
 });
+setLang(LANG);
 refreshClock().then(() => { const c = $("clock"); if (c) c.textContent = $("pill").textContent; });
 fetch("/api/info", { cache:"no-store" }).then(r => r.json()).then(j => { if (j.protocol) $("protover").textContent = `${j.protocol} · ${j.tools} tools`; }).catch(() => {});
 </script>

@@ -83,6 +83,11 @@ LEAGUE_ALIASES = {  # how people say them -> the dataset's league names
     "bundesliga": "Bundesliga", "german": "Bundesliga", "germany": "Bundesliga",
     "ligapro": "LigaPro Ecuador", "ecuador": "LigaPro Ecuador", "ecuadorian": "LigaPro Ecuador",
     "liga mx": "Liga MX", "mexican": "Liga MX", "mexico": "Liga MX",
+    # Spanish
+    "inglesa": "Premier League", "inglaterra": "Premier League", "espanola": "La Liga", "española": "La Liga",
+    "espana": "La Liga", "españa": "La Liga", "italiana": "Serie A", "italia": "Serie A", "francesa": "Ligue 1",
+    "francia": "Ligue 1", "alemana": "Bundesliga", "alemania": "Bundesliga", "ecuatoriana": "LigaPro Ecuador",
+    "mexicana": "Liga MX",
 }
 
 
@@ -95,7 +100,8 @@ def resolve_league(ds: Dataset, name: str) -> str:
     for lg in all_leagues(ds):
         if q == lg.lower() or (len(q) >= 4 and q in lg.lower()):
             return lg
-    for alias, lg in LEAGUE_ALIASES.items():
+    # "la liga inglesa" is the English league: the generic "la liga" is tried last
+    for alias, lg in sorted(LEAGUE_ALIASES.items(), key=lambda kv: kv[0] in ("la liga", "laliga")):
         if alias in q:
             return lg
     raise CopilotError(f"I don't have a league called '{name}' today. Leagues on this matchday: "
@@ -272,7 +278,7 @@ def resolve_pick(ds: Dataset, m: Match, pick: str) -> str:
     """A pick by TEAM NAME ("Lazio"), or draw / over_2_5 / under_2_5 (home / away also accepted).
     Naming the team avoids home/away mix-ups when the match is said in reverse order."""
     p = pick.strip().lower().replace(" ", "_").replace(".", "_")
-    aliases = {"tie": "draw", "over": "over_2_5", "over_2_5_goals": "over_2_5",
+    aliases = {"tie": "draw", "empate": "draw", "over": "over_2_5", "over_2_5_goals": "over_2_5",
                "under": "under_2_5", "under_2_5_goals": "under_2_5"}
     p = aliases.get(p, p)
     if p in PICKS:
@@ -437,14 +443,34 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
             "say": " ".join(parts)}
 
 
-def family_predictions(ds: Dataset, store: Store) -> list[dict]:
-    """Every saved prediction (only what the store holds -- rejected ones never got here)."""
+def family_predictions(ds: Dataset, store: Store, member: Optional[str] = None) -> list[dict]:
+    """Every saved prediction (only what the store holds -- rejected ones never got here),
+    with the match, its kick-off and where it stands now."""
+    settle_predictions(ds, store)
+    now = now_of(ds, store)
     out = []
-    for row in store.predictions():
+    for row in store.predictions(member):
         m = ds.find_match(row["match_id"])
         state = "pending" if row["outcome"] is None else ("right" if row["outcome"] else "wrong")
-        out.append({"member": row["member"], "match": m.label(), "pick": pick_text(m, row["pick"]), "state": state})
+        out.append({"member": row["member"], "match": m.label(), "league": m.league, "pick": pick_text(m, row["pick"]),
+                    "kickoff": m.kickoff.strftime("%H:%M"), "match_status": m.status(now), "state": state,
+                    **({"score": f"{m.result['home']}-{m.result['away']}"} if m.status(now) == "finished" else {})})
+    out.sort(key=lambda p: (p["kickoff"], p["member"]))
     return out
+
+
+def list_predictions(ds: Dataset, store: Store, member: Optional[str] = None) -> dict:
+    preds = family_predictions(ds, store, member)
+    if not preds:
+        return {"predictions": [], "say": "No family predictions yet. Try: 'Dad thinks Real Madrid wins'."}
+    pending = [p for p in preds if p["state"] == "pending"]
+    right = sum(p["state"] == "right" for p in preds)
+    say = (f"{len(preds)} prediction{'s' if len(preds) != 1 else ''}: "
+           + "; ".join(f"{p['member']} picked {p['pick']} in {p['match']}" for p in preds[:4])
+           + (f" and {len(preds) - 4} more" if len(preds) > 4 else "") + ". "
+           + (f"{right} right so far, {len(pending)} still to play." if len(pending) < len(preds)
+              else "None has been played yet."))
+    return {"predictions": preds, "say": say}
 
 
 def watchlist_view(ds: Dataset, store: Store) -> list[dict]:

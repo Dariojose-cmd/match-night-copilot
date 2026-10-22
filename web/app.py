@@ -48,7 +48,7 @@ async def chat(request: Request) -> JSONResponse:
     if not text:
         return JSONResponse({"error": "empty request"}, status_code=400)
     try:
-        turn = await _agent().ask(session, text)
+        turn = await _agent().ask(session, text, lang="es" if body.get("lang") == "es" else "en")
     except Exception as e:  # shown on screen, the demo keeps going
         return JSONResponse({"session": session, "reply": "Sorry, something went wrong on my side.",
                              "error": f"{type(e).__name__}: {e}"[:300], "images": [], "tools": []})
@@ -61,13 +61,14 @@ async def chat_stream(request: Request) -> StreamingResponse:
     body = await request.json()
     text = (body.get("text") or "").strip()
     session = body.get("session") or str(uuid.uuid4())
+    lang = "es" if body.get("lang") == "es" else "en"
     queue: asyncio.Queue = asyncio.Queue()
 
     async def run() -> None:
         try:
             if not text:
                 raise ValueError("empty request")
-            turn = await _agent().ask(session, text, on_event=queue.put)
+            turn = await _agent().ask(session, text, on_event=queue.put, lang=lang)
             await queue.put({"type": "done", "session": session, "reply": turn.reply, "images": turn.images,
                              "tools": turn.tools})
         except Exception as e:  # shown on screen, the demo keeps going

@@ -148,10 +148,26 @@ def predict(member: str, match: str, pick: str, confidence: Optional[float] = No
 
 
 @mcp.tool(annotations=WRITE)
+def get_predictions(member: Optional[str] = None) -> list:
+    """List the family's predictions ("what did we predict today?", "show me the predictions"):
+    who picked what, in which match, kick-off time and whether each is still to play, live, right or wrong."""
+    result = _run(core.list_predictions, member=member)
+    now = core.now_of(ds, store).strftime("%H:%M")
+    return [result, Image(data=cards.predictions_card(result["predictions"], ds.teams, now), format="png")]
+
+
+@mcp.tool(annotations=WRITE)
 def family_scoreboard(member: Optional[str] = None) -> list:
     """Settle finished predictions and show the family league: right picks, what the market
     expected for those picks (who really beats the odds) and each member's calibration."""
     result = _run(core.family_scoreboard, member=member)
+    if result["scoreboard"] and not any(b["settled"] for b in result["scoreboard"]):
+        # nothing played yet: a 0/0 table says nothing -- show what everyone picked instead
+        preds = core.family_predictions(ds, store, member)
+        result["say"] = "No prediction has been settled yet. " + core.list_predictions(ds, store, member)["say"]
+        now = core.now_of(ds, store).strftime("%H:%M")
+        return [result, Image(data=cards.predictions_card(preds, ds.teams, now, "Family league: picks so far"),
+                              format="png")]
     if result["champions"]:
         card = cards.scoreboard_card(result["scoreboard"], "Final standings", champions=tuple(result["champions"]))
     else:

@@ -367,3 +367,39 @@ def leagues_card(counts: dict, selected: list[str], title: str, subtitle: str) -
             d.ellipse((x + tw - 52, y + 22, x + tw - 22, y + 52), fill=ACCENT)
             d.line((x + tw - 45, y + 37, x + tw - 39, y + 44, x + tw - 28, y + 30), fill=BG, width=4)
     return _png(img)
+
+
+def predictions_card(preds: list[dict], teams: dict, now: str, title: str = "Family predictions") -> bytes:
+    """Who picked what, in which match, and where each pick stands (to play / live / right / wrong)."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((48, 70), title, font=_font(44, True), fill=TEXT, anchor="ls")
+    d.text((W - 48, 70), f"now {now}", font=_font(28), fill=MUTED, anchor="rs")
+    if not preds:
+        d.text((W / 2, 400), "No predictions yet", font=_font(40, True), fill=MUTED, anchor="mm")
+    rows = preds[:7]
+    for i, p in enumerate(rows):
+        y = 100 + i * 80
+        d.rounded_rectangle((48, y, W - 48, y + 68), radius=16, fill=PANEL)
+        cy = y + 34
+        home, away = p["match"].split(" vs ")
+        _badge(d, 84, cy, 20, teams[home]["short"], teams[home]["color"])
+        _badge(d, 130, cy, 20, teams[away]["short"], teams[away]["color"])
+        f_w, txt = _shrink(d, f"{p['member']}: {p['pick']}", 28, True, 560, 18)
+        d.text((166, y + 24), txt, font=f_w, fill=TEXT, anchor="lm")
+        d.text((166, y + 52), _fit(d, f"{p['match']} · {p['kickoff']}", _font(20), 600), font=_font(20), fill=MUTED,
+               anchor="lm")
+        if p["state"] in ("right", "wrong"):
+            ok = p["state"] == "right"
+            label = ("RIGHT" if ok else "WRONG") + (f"  {p['score']}" if p.get("score") else "")
+            colour = GOOD if ok else BAD
+        elif p["match_status"] == "live":
+            label, colour = "LIVE", BAD
+        else:
+            label, colour = f"KICK-OFF {p['kickoff']}", TRACK
+        tw = d.textlength(label, font=_font(22, True)) + 36
+        d.rounded_rectangle((W - 80 - tw, cy - 19, W - 80, cy + 19), radius=19, fill=colour)
+        d.text((W - 80 - tw / 2, cy), label, font=_font(22, True), fill=TEXT, anchor="mm")
+    if len(preds) > len(rows):
+        d.text((W / 2, H - 22), f"+ {len(preds) - len(rows)} more", font=_font(22), fill=MUTED, anchor="mm")
+    return _png(img)

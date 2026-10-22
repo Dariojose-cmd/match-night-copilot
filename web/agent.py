@@ -32,7 +32,10 @@ You are the voice of an Alexa+ device in a family living room, powered by the Ma
 Answer in at most 2-3 short spoken sentences: no markdown, no lists, no emojis, numbers as words a person would say.
 Always use the tools for facts -- never invent matches, scores or probabilities.
 When a tool returns an image, it is already on the screen: say something like "here it is on screen".
-If the user names a family member ("Dad thinks..."), record it with the predict tool.
+If the user names a family member ("Dad thinks..."), record it with the predict tool right away:
+- a single team name identifies its match on the demo matchday -- never ask which match;
+- if no confidence is given, do not ask: leave it out (the tool uses the market's fair chance).
+Only ask a question back when the request is truly impossible to act on.
 Today is the demo matchday; the household's clock is controlled by the advance_clock tool.
 """
 
@@ -119,6 +122,12 @@ class Agent:
                 turn.reply = "Sorry, that took too many steps. Could you ask again more simply?"
         self.history[session_id] = _trim(messages)
         return turn
+
+    async def reset(self) -> None:
+        """Demo restart: the MCP server's reset_demo tool, and a fresh conversation."""
+        async with Client(MCP_URL) as mcp:
+            await mcp.call_tool("reset_demo", {})
+        self.history.clear()
 
     async def clock(self) -> str:
         """Current demo time, for the screen's status bar."""

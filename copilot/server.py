@@ -85,10 +85,12 @@ def get_match_card(match: str) -> list:
 
 
 @mcp.tool(annotations=READ)
-def plan_match_night(max_matches: int = 3) -> dict:
+def plan_match_night(max_matches: int = 3) -> list:
     """Build tonight's watch plan for this household: followed teams first, then the most
-    balanced and goal-rich matches that have not started yet."""
-    return _run(core.plan_match_night, max_matches=max_matches)
+    balanced and goal-rich matches that have not started yet. Returns a plan card for the screen."""
+    result = _run(core.plan_match_night, max_matches=max_matches)
+    now = core.now_of(ds, store).strftime("%H:%M")
+    return [result, Image(data=cards.plan_card(result["plan"], ds.teams, now), format="png")]
 
 
 @mcp.tool(annotations=WRITE)
@@ -122,10 +124,14 @@ def set_reminder(match: str, kind: Literal["kickoff", "halftime", "result"] = "k
 
 
 @mcp.tool(annotations=WRITE)
-def advance_clock(minutes: Optional[int] = None, to: Optional[str] = None) -> dict:
+def advance_clock(minutes: Optional[int] = None, to: Optional[str] = None) -> list:
     """DEMO time machine: move the clock forward by `minutes` or to `to` ("17:00") and report
-    reminders that fired, matches that finished and predictions that settled."""
-    return _run(core.advance_clock, minutes=minutes, to=to)
+    reminders that fired, matches that finished and predictions that settled (with a results card)."""
+    result = _run(core.advance_clock, minutes=minutes, to=to)
+    if not result["finished"] and not result["settled"]:
+        return [result]
+    return [result, Image(data=cards.results_card(result["finished"], result["settled"], ds.teams, result["now"]),
+                          format="png")]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False))

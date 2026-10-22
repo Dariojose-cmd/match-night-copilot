@@ -284,6 +284,10 @@ def advance_clock(ds: Dataset, store: Store, minutes: Optional[int] = None, to: 
                 if m.status(now) != "finished" and m.status(new) == "finished"]
     reminders = [_reminder_text(ds, r) for r in store.due_reminders(new)]
     settled = settle_predictions(ds, store)
+    # The household's matches first: predicted ones and followed teams, then the rest by kick-off.
+    mine = {s["match"] for s in settled} | {m.label() for m in ds.matches
+                                             if {m.home, m.away} & set(store.watchlist())}
+    finished.sort(key=lambda f: (f["match"] not in mine, f["kickoff"]))
     parts = [f"It's now {new:%H:%M}."]
     parts += [r if r.endswith(".") else r + "." for r in reminders]
     if finished:

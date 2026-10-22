@@ -21,8 +21,11 @@
   .idle { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
   .idle .time { font-size:clamp(48px,9vw,96px); font-weight:700; letter-spacing:1px; }
   .idle .sub { color:var(--muted); font-size:clamp(14px,2vw,20px); }
-  .caption { position:absolute; left:0; right:0; bottom:0; padding:14px 20px 18px; background:linear-gradient(transparent, #000c 45%);
-             font-size:clamp(14px,1.9vw,20px); min-height:64px; }
+  .caption { margin-top:12px; padding:12px 18px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47;
+             font-size:clamp(14px,1.8vw,19px); min-height:72px; }
+  .pill { position:absolute; top:12px; right:14px; z-index:2; background:#000a; border:1px solid #ffffff22; border-radius:999px;
+          padding:4px 12px; font-size:14px; color:#cfe8ff; }
+  button.reset { background:transparent; color:var(--muted); border:1px solid #2a3756; border-radius:12px; padding:0 14px; height:48px; cursor:pointer; }
   .caption .you { color:var(--muted); font-size:.85em; }
   .lightbar { height:8px; margin:14px auto 0; width:60%; border-radius:8px; background:#1b2333; overflow:hidden; position:relative; }
   .lightbar::after { content:""; position:absolute; inset:0; opacity:0; background:linear-gradient(90deg, var(--alexa2), var(--alexa), var(--alexa2));
@@ -64,13 +67,15 @@
     <div class="device" id="device">
       <div class="screen" id="screen">
         <div class="idle" id="idle"><div class="time" id="clock">--:--</div><div class="sub">Demo matchday · Saturday 18 Oct 2026</div></div>
-        <div class="caption" id="caption"><div class="you" id="you"></div><div id="said">Say "What should we watch tonight?"</div></div>
+        <div class="pill" id="pill">--:--</div>
       </div>
+      <div class="caption" id="caption"><div class="you" id="you"></div><div id="said">Say "What should we watch tonight?"</div></div>
       <div class="lightbar"></div>
     </div>
     <div class="controls" id="controls">
       <button class="mic" id="mic" title="Talk (or press Space)">🎙</button>
       <form id="form"><input type="text" id="text" placeholder="…or type to Alexa" autocomplete="off"><button class="send">Send</button></form>
+      <button class="reset" id="reset" title="Clock back to the morning, family memory cleared">Restart demo</button>
     </div>
     <div class="chips" id="chips"></div>
   </section>
@@ -101,7 +106,7 @@ function setState(s) { document.body.classList.remove("listening","thinking","sp
 function showCard(src) {
   screen.querySelectorAll("img.card").forEach(i => i.remove());
   const img = document.createElement("img"); img.className = "card"; img.src = src; img.alt = "Match card";
-  screen.insertBefore(img, $("caption")); $("idle").style.display = "none";
+  screen.insertBefore(img, $("pill")); $("idle").style.display = "none";
 }
 function logCalls(tools) {
   const box = $("calls"); const sep = document.createElement("div"); sep.className = "turn-sep"; sep.textContent = `turn ${++turnNo}`;
@@ -122,7 +127,13 @@ function speak(text) {
     u.onend = res; u.onerror = res; setState("speaking"); speechSynthesis.speak(u);
   });
 }
-async function refreshClock() { try { const r = await fetch("/api/clock"); const j = await r.json(); if (j.now) $("clock").textContent = j.now; } catch {} }
+async function refreshClock() { try { const r = await fetch("/api/clock"); const j = await r.json(); if (j.now) { $("clock").textContent = j.now; $("pill").textContent = "Demo time " + j.now; } } catch {} }
+$("reset").onclick = async () => {
+  if (busy || !confirm("Restart the demo? The clock goes back to the morning and the family memory is cleared.")) return;
+  await fetch("/api/reset", { method:"POST" }); session = null; turnNo = 0; $("calls").innerHTML = "";
+  screen.querySelectorAll("img.card").forEach(i => i.remove()); $("idle").style.display = "";
+  $("you").textContent = ""; $("said").textContent = 'Demo restarted. Say "What should we watch tonight?"'; refreshClock();
+};
 
 async function send(text) {
   text = text.trim().replace(/^(hey\s+)?alexa[,\s]*/i, "");

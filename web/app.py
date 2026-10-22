@@ -59,10 +59,19 @@ async def clock(request: Request) -> JSONResponse:
         return JSONResponse({"now": ""})
 
 
+async def reset(request: Request) -> JSONResponse:
+    try:
+        await _agent().reset()
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"[:200]}, status_code=500)
+
+
 app = Starlette(routes=[
     Route("/", index),
     Route("/api/chat", chat, methods=["POST"]),
     Route("/api/clock", clock),
+    Route("/api/reset", reset, methods=["POST"]),
     Mount("/static", StaticFiles(directory=STATIC), name="static"),
 ])
 

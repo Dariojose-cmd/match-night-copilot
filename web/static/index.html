@@ -21,8 +21,8 @@
   .idle { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
   .idle .time { font-size:clamp(48px,9vw,96px); font-weight:700; letter-spacing:1px; }
   .idle .sub { color:var(--muted); font-size:clamp(14px,2vw,20px); }
-  .caption { margin-top:12px; padding:12px 18px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47;
-             font-size:clamp(14px,1.8vw,19px); min-height:72px; }
+  .caption { margin-top:12px; padding:14px 20px; background:#0e1626; border-radius:12px; border:1px solid #1d2a47;
+             font-size:clamp(17px,2.2vw,24px); line-height:1.35; min-height:84px; }
   .pill { position:absolute; top:12px; right:14px; z-index:2; background:#000a; border:1px solid #ffffff22; border-radius:999px;
           padding:4px 12px; font-size:14px; color:#cfe8ff; }
   button.reset { background:transparent; color:var(--muted); border:1px solid #2a3756; border-radius:12px; padding:0 14px; height:48px; cursor:pointer; }
@@ -49,9 +49,17 @@
   aside { background:#0d1528; border:1px solid #1d2a47; border-radius:18px; padding:16px; height:fit-content; }
   aside h2 { margin:0 0 4px; font-size:16px; }
   aside p.hint { margin:0 0 12px; color:var(--muted); font-size:13px; }
-  .call { background:var(--panel); border-radius:10px; padding:8px 10px; margin-bottom:8px; font:13px/1.35 ui-monospace, Menlo, Consolas, monospace; animation:fade .25s; }
+  .call { background:var(--panel); border-radius:10px; padding:8px 10px; margin-bottom:8px; font:13px/1.35 ui-monospace, Menlo, Consolas, monospace;
+          animation:fade .25s; border:1px solid transparent; transition:border-color .4s, background .4s; }
   .call b { color:var(--alexa); }
+  .call .ms { float:right; color:var(--muted); }
+  .call.run { border-color:#00caff66; }
+  .call.run .ms::after { content:"running…"; color:var(--alexa); animation:pulse .8s infinite; }
+  .call.ok { animation:flash 1.2s ease; }
+  .call.err { border-color:#ef444488; }
   .call.err b { color:var(--bad); }
+  @keyframes flash { 0% { background:#16a34a; } 100% { background:var(--panel); } }
+  .proto { font-size:12px; color:#7dd3fc; margin:-6px 0 12px; }
   .call .args { color:var(--muted); word-break:break-word; }
   .turn-sep { color:#46557a; font-size:12px; margin:12px 0 6px; }
   .note { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 26px; }
@@ -81,7 +89,8 @@
   </section>
   <aside>
     <h2>Under the hood</h2>
-    <p class="hint">Every MCP tool call the agent makes, live.</p>
+    <p class="hint">Every MCP tool call the agent makes, live, as it happens.</p>
+    <p class="proto">MCP · Streamable HTTP · protocol <span id="protover">2026-07-28</span> · self-hosted</p>
     <div id="calls"></div>
   </aside>
 </main>
@@ -135,19 +144,44 @@ $("reset").onclick = async () => {
   $("you").textContent = ""; $("said").textContent = 'Demo restarted. Say "What should we watch tonight?"'; refreshClock();
 };
 
+function startTurn() {
+  const box = $("calls"); const sep = document.createElement("div"); sep.className = "turn-sep";
+  sep.textContent = `turn ${++turnNo}`; box.prepend(sep); return sep;
+}
+function addCall(sep, ev) {
+  const d = document.createElement("div"); d.className = "call run";
+  d.innerHTML = `<span class="ms"></span><b>${escapeHtml(ev.name)}</b> <span class="args">${escapeHtml(JSON.stringify(ev.input))}</span>`;
+  let last = sep; while (last.nextSibling && last.nextSibling.classList && last.nextSibling.classList.contains("call")) last = last.nextSibling;
+  last.after(d); return d;
+}
 async function send(text) {
   text = text.trim().replace(/^(hey\s+)?alexa[,\s]*/i, "");
   if (!text || busy) return;
   busy = true; $("you").textContent = `“${text}”`; $("said").textContent = "…"; setState("thinking");
+  const sep = startTurn(); const running = [];
   try {
-    const r = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session, text }) });
-    const j = await r.json(); session = j.session;
-    if (j.tools && j.tools.length) logCalls(j.tools);
-    if (j.images && j.images.length) showCard(j.images[j.images.length - 1]);
-    $("said").textContent = j.reply || (j.error ? "Error: " + j.error : "");
-    if (j.error) console.warn(j.error);
-    await speak(j.reply);
-  } catch (e) { $("said").textContent = "I can't reach the Copilot backend."; }
+    const r = await fetch("/api/chat/stream", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session, text }) });
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", done = null;
+    while (!done) {
+      const { value, done: end } = await reader.read(); if (end) break;
+      buf += dec.decode(value, { stream:true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "tool_start") running.push(addCall(sep, ev));
+        else if (ev.type === "tool_end") {
+          const d = running.shift();
+          if (d) { d.className = "call " + (ev.error ? "err" : "ok"); d.querySelector(".ms").textContent = `${ev.ms} ms`; }
+          if (ev.image) showCard(ev.image);
+        } else if (ev.type === "done") done = ev;
+      }
+    }
+    if (!done) throw new Error("stream ended early");
+    session = done.session;
+    $("said").textContent = done.reply || (done.error ? "Error: " + done.error : "");
+    if (done.error) console.warn(done.error);
+    await speak(done.reply);
+  } catch (e) { $("said").textContent = "I can't reach the Copilot backend."; console.warn(e); }
   finally { busy = false; setState(null); refreshClock(); }
 }
 $("form").onsubmit = (e) => { e.preventDefault(); const t = $("text").value; $("text").value = ""; send(t); };
@@ -170,6 +204,7 @@ function listen() {
 $("mic").onclick = listen;
 document.addEventListener("keydown", (e) => { if (e.code === "Space" && document.activeElement !== $("text")) { e.preventDefault(); listen(); } });
 refreshClock();
+fetch("/api/info").then(r => r.json()).then(j => { if (j.protocol) $("protover").textContent = `${j.protocol} · ${j.tools} tools`; }).catch(() => {});
 </script>
 </body>
 </html>

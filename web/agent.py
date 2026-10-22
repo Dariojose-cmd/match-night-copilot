@@ -15,8 +15,11 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Awaitable, Callable, Optional
+
+EventFn = Callable[[dict], Awaitable[None]]
 
 import httpx
 from mcp import Client
@@ -36,6 +39,11 @@ If the user names a family member ("Dad thinks..."), record it with the predict 
 - a single team name identifies its match on the demo matchday -- never ask which match;
 - if no confidence is given, do not ask: leave it out (the tool uses the market's fair chance).
 Only ask a question back when the request is truly impossible to act on.
+Be a friendly game host for the family (never mention betting, stakes or money):
+- after showing a match that has NOT started, end with one short invitation such as
+  "Want to lock in a family prediction before kick-off?";
+- after saving a prediction, add a playful line about the family league when others have predicted too;
+- after fast-forwarding, celebrate whoever got it right.
 Today is the demo matchday; the household's clock is controlled by the advance_clock tool.
 """
 
@@ -91,7 +99,14 @@ class Agent:
             raise RuntimeError(f"Bedrock error {r.status_code}: {r.text[:300]}")
         return r.json()
 
-    async def ask(self, session_id: str, text: str) -> Turn:
+    async def ask(self, session_id: str, text: str, on_event: Optional[EventFn] = None) -> Turn:
+        """One user turn. `on_event` (optional) receives live progress for the screen:
+        {"type": "thinking"}, {"type": "tool_start", name, input},
+        {"type": "tool_end", name, ms, error, image?}."""
+        async def emit(event: dict) -> None:
+            if on_event is not None:
+                await on_event(event)
+
         messages = self.history.setdefault(session_id, [])
         messages.append({"role": "user", "content": [{"text": text}]})
         turn = Turn(reply="")
@@ -101,6 +116,7 @@ class Agent:
             system = VOICE_STYLE + "\n" + instructions
             tools = _tool_specs(listed.tools)
             for _ in range(MAX_TOOL_ROUNDS):
+                await emit({"type": "thinking"})
                 out = await self._converse(system, messages, tools)
                 msg = out["output"]["message"]
                 messages.append(msg)
@@ -110,9 +126,14 @@ class Agent:
                     break
                 results = []
                 for call in calls:
+                    await emit({"type": "tool_start", "name": call["name"], "input": call.get("input") or {}})
+                    started = time.perf_counter()
                     r = await mcp.call_tool(call["name"], call.get("input") or {})
                     blocks, images = _content_to_result(r.content)
                     turn.images += images
+                    await emit({"type": "tool_end", "name": call["name"], "error": bool(r.is_error),
+                                "ms": round((time.perf_counter() - started) * 1000),
+                                **({"image": images[-1]} if images else {})})
                     turn.tools.append({"name": call["name"], "input": call.get("input") or {},
                                        "error": bool(r.is_error)})
                     results.append({"toolResult": {"toolUseId": call["toolUseId"], "content": blocks,
@@ -128,6 +149,14 @@ class Agent:
         async with Client(MCP_URL) as mcp:
             await mcp.call_tool("reset_demo", {})
         self.history.clear()
+
+    async def info(self) -> dict:
+        """What the MCP handshake negotiated (shown on screen, read live from the server)."""
+        async with Client(MCP_URL) as mcp:
+            listed = await mcp.list_tools()
+            server = mcp.server_info
+            return {"protocol": getattr(mcp, "protocol_version", None), "server": getattr(server, "name", None),
+                    "version": getattr(server, "version", None), "tools": len(listed.tools)}
 
     async def clock(self) -> str:
         """Current demo time, for the screen's status bar."""

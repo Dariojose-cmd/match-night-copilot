@@ -10,6 +10,8 @@ only works on http://localhost or https); this backend runs the agent
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import uuid
 from pathlib import Path
@@ -17,7 +19,7 @@ from pathlib import Path
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -52,6 +54,46 @@ async def chat(request: Request) -> JSONResponse:
     return JSONResponse({"session": session, "reply": turn.reply, "images": turn.images, "tools": turn.tools})
 
 
+async def chat_stream(request: Request) -> StreamingResponse:
+    """Same as /api/chat, streamed as NDJSON so the screen can show every MCP tool
+    call the moment it happens; the last line is {"type": "done", ...}."""
+    body = await request.json()
+    text = (body.get("text") or "").strip()
+    session = body.get("session") or str(uuid.uuid4())
+    queue: asyncio.Queue = asyncio.Queue()
+
+    async def run() -> None:
+        try:
+            if not text:
+                raise ValueError("empty request")
+            turn = await _agent().ask(session, text, on_event=queue.put)
+            await queue.put({"type": "done", "session": session, "reply": turn.reply, "images": turn.images,
+                             "tools": turn.tools})
+        except Exception as e:  # shown on screen, the demo keeps going
+            await queue.put({"type": "done", "session": session, "reply": "Sorry, something went wrong on my side.",
+                             "error": f"{type(e).__name__}: {e}"[:300], "images": [], "tools": []})
+
+    async def lines():
+        task = asyncio.create_task(run())
+        try:
+            while True:
+                event = await queue.get()
+                yield json.dumps(event) + "\n"
+                if event["type"] == "done":
+                    break
+        finally:
+            await task
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+async def info(request: Request) -> JSONResponse:
+    try:
+        return JSONResponse(await _agent().info())
+    except Exception as e:
+        return JSONResponse({"error": f"{type(e).__name__}"}, status_code=503)
+
+
 async def clock(request: Request) -> JSONResponse:
     try:
         return JSONResponse({"now": await _agent().clock()})
@@ -70,7 +112,9 @@ async def reset(request: Request) -> JSONResponse:
 app = Starlette(routes=[
     Route("/", index),
     Route("/api/chat", chat, methods=["POST"]),
+    Route("/api/chat/stream", chat_stream, methods=["POST"]),
     Route("/api/clock", clock),
+    Route("/api/info", info),
     Route("/api/reset", reset, methods=["POST"]),
     Mount("/static", StaticFiles(directory=STATIC), name="static"),
 ])

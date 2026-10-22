@@ -79,6 +79,7 @@ Match Night Copilot is a football companion for an Echo Show-style device:
 ## What's next
 
 - Publish it as an Alexa+ integration for real households, with live fixtures and odds from a licensed data provider.
+- Lineups, key players and injury news from a licensed data provider, so Alexa can say whether the star plays tonight.
 - Morning push briefings ("Emelec plays at 2 pm, want a reminder?") and weekly family leagues with season-long calibration.
 - More leagues, more languages, and kid-friendly explanations of probability right in the cards.
 

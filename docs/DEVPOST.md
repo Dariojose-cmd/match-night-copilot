@@ -72,6 +72,6 @@ Match Night Copilot is a football companion for screen devices like the Echo Sho
 
 ## Links
 
-- Code repository (private, shared with testing@devpost.com and the Amazon team): *<add URL>*
+- Code repository (private, shared with testing@devpost.com and the Amazon team): https://github.com/Dariojose-cmd/match-night-copilot
 - Open-source library: https://github.com/Dariojose-cmd/fair-odds-audit
 - Demo video: *<add YouTube URL>*
